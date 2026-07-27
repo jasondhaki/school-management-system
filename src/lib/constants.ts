@@ -60,3 +60,5 @@ export const DAY_OF_WEEK_OPTIONS = [
   "Thursday",
   "Friday",
 ] as const;
+
+export const TARGET_AUDIENCE_OPTIONS = ["all", "teachers", "parents"] as const;

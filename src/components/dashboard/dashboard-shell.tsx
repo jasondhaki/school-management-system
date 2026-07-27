@@ -8,6 +8,8 @@ import {
   ChevronDown,
   ClipboardList,
   GraduationCap,
+  Megaphone,
+  MessageSquare,
   ShieldAlert,
   Users,
   UsersRound,
@@ -15,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import {
   Card,
+  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
@@ -29,14 +32,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { StudentsTable } from "@/components/dashboard/students-table";
 import { PersonnelTable } from "@/components/dashboard/personnel-table";
-import type { Student, Personnel } from "@/lib/supabase/types";
+import { formatDateTime } from "@/lib/format";
+import type { AnnouncementWithAuthor, Student, Personnel } from "@/lib/supabase/types";
 
 export function DashboardShell({
   students,
   personnel,
+  recentAnnouncements,
 }: {
   students: Student[];
   personnel: Personnel[];
+  recentAnnouncements: AnnouncementWithAuthor[];
 }) {
   const total = students.length + personnel.length;
 
@@ -74,6 +80,14 @@ export function DashboardShell({
                 <CalendarClock className="size-4" />
                 Schedule
               </DropdownMenuItem>
+              <DropdownMenuItem render={<Link href="/announcements" />}>
+                <Megaphone className="size-4" />
+                Announcements
+              </DropdownMenuItem>
+              <DropdownMenuItem render={<Link href="/messages" />}>
+                <MessageSquare className="size-4" />
+                Messages
+              </DropdownMenuItem>
               <DropdownMenuItem render={<Link href="/admissions" />}>
                 <ClipboardList className="size-4" />
                 Admissions
@@ -110,6 +124,34 @@ export function DashboardShell({
           </CardHeader>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <CardDescription className="flex items-center gap-1.5">
+            <Megaphone className="size-4" /> Recent Announcements
+          </CardDescription>
+          <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/announcements" />}>
+            View all
+          </Button>
+        </CardHeader>
+        <CardContent>
+          {recentAnnouncements.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No announcements yet.</p>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {recentAnnouncements.map((announcement) => (
+                <li key={announcement.id} className="text-sm">
+                  <p className="font-medium">{announcement.title}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {announcement.author_name ?? "Unknown"} &middot;{" "}
+                    {formatDateTime(announcement.created_at)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
 
       <Tabs defaultValue="students">
         <TabsList>

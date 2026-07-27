@@ -127,3 +127,32 @@ export type TimetableWithDetails = Timetable & {
   subject_name: string;
   teacher_name: string | null;
 };
+
+export type TargetAudience = "all" | "teachers" | "parents";
+
+export type Announcement = {
+  id: string;
+  title: string;
+  content: string;
+  target_audience: TargetAudience;
+  posted_by: string | null;
+  created_at: string;
+};
+
+export type AnnouncementWithAuthor = Announcement & {
+  author_name: string | null;
+};
+
+export type Message = {
+  id: string;
+  sender_id: string;
+  receiver_id: string;
+  message_body: string;
+  is_read: boolean;
+  sent_at: string;
+};
+
+export type MessageWithNames = Message & {
+  sender_name: string;
+  receiver_name: string;
+};

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DAY_OF_WEEK_OPTIONS } from "@/lib/constants";
+import { DAY_OF_WEEK_OPTIONS, TARGET_AUDIENCE_OPTIONS } from "@/lib/constants";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -168,6 +168,23 @@ export const timetableSchema = z
   });
 
 export type TimetableFormValues = z.infer<typeof timetableSchema>;
+
+export const announcementSchema = z.object({
+  title: z.string().trim().min(1, "Title is required").max(200),
+  content: z.string().trim().min(1, "Content is required").max(5000),
+  target_audience: z.enum(TARGET_AUDIENCE_OPTIONS, { message: "Audience is required" }),
+  posted_by: z.string(),
+});
+
+export type AnnouncementFormValues = z.infer<typeof announcementSchema>;
+
+export const messageSchema = z.object({
+  sender_id: z.string().trim().min(1, "Sender is required").refine(isValidUuid, "Invalid sender"),
+  receiver_id: z.string().trim().min(1, "Recipient is required").refine(isValidUuid, "Invalid recipient"),
+  message_body: z.string().trim().min(1, "Message can't be empty").max(4000),
+});
+
+export type MessageFormValues = z.infer<typeof messageSchema>;
 
 /** Converts blank form strings to null for nullable Postgres columns. */
 export function blankToNull<T extends string>(value: T): string | null {
