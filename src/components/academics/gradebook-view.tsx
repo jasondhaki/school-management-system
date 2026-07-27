@@ -64,8 +64,11 @@ export function GradebookView({
   teachers: Personnel[];
 }) {
   const router = useRouter();
-  const [selectedSubjectId, setSelectedSubjectId] = useState<string | undefined>(
-    subjects[0]?.id
+  // Always a string (never undefined) so the Select stays controlled from
+  // the very first render — Base UI warns if a component switches between
+  // uncontrolled (undefined) and controlled (defined) across renders.
+  const [selectedSubjectId, setSelectedSubjectId] = useState<string>(
+    subjects[0]?.id ?? ""
   );
   const [grades, setGrades] = useState<GradeWithStudent[]>([]);
   const [loadingGrades, setLoadingGrades] = useState(false);
@@ -88,7 +91,7 @@ export function GradebookView({
   if (subjects !== prevSubjects) {
     setPrevSubjects(subjects);
     if (!selectedSubjectId || !subjects.some((s) => s.id === selectedSubjectId)) {
-      setSelectedSubjectId(subjects[0]?.id);
+      setSelectedSubjectId(subjects[0]?.id ?? "");
     }
   }
 
@@ -136,7 +139,7 @@ export function GradebookView({
         <div className="flex items-center gap-2">
           <Select
             value={selectedSubjectId}
-            onValueChange={(value) => setSelectedSubjectId(value ?? undefined)}
+            onValueChange={(value) => setSelectedSubjectId(value ?? "")}
           >
             <SelectTrigger className="w-full sm:w-64">
               <SelectValue placeholder="Select a subject" />
