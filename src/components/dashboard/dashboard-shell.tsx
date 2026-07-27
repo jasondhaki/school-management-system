@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import {
+  BarChart3,
   BookOpen,
   CalendarCheck,
   CalendarClock,
@@ -96,6 +97,10 @@ export function DashboardShell({
               <DropdownMenuItem render={<Link href="/finance" />}>
                 <DollarSign className="size-4" />
                 Finance
+              </DropdownMenuItem>
+              <DropdownMenuItem render={<Link href="/analytics" />}>
+                <BarChart3 className="size-4" />
+                Analytics
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

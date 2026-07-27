@@ -197,3 +197,22 @@ export type MessageWithNames = Message & {
   sender_name: string;
   receiver_name: string;
 };
+
+export type AttendanceTrendPoint = {
+  date: string;
+  label: string;
+  present_percentage: number;
+};
+
+export type InvoiceStatusBreakdown = {
+  paid: number;
+  pending: number;
+};
+
+export type AnalyticsOverview = {
+  total_students: number;
+  total_personnel: number;
+  total_pending_revenue: number;
+  attendance_trend: AttendanceTrendPoint[];
+  invoice_breakdown: InvoiceStatusBreakdown;
+};
