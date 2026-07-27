@@ -128,6 +128,47 @@ export type TimetableWithDetails = Timetable & {
   teacher_name: string | null;
 };
 
+export type InvoiceStatus = "pending" | "partial" | "paid";
+
+export type Invoice = {
+  id: string;
+  student_id: string;
+  description: string;
+  amount_due: number;
+  due_date: string;
+  status: InvoiceStatus;
+  created_at: string;
+};
+
+export type InvoiceWithStudent = Invoice & {
+  student_name: string;
+};
+
+export type Payment = {
+  id: string;
+  invoice_id: string;
+  amount_paid: number;
+  payment_date: string;
+  payment_method: string;
+  recorded_by: string | null;
+};
+
+export type PaymentWithRecorder = Payment & {
+  recorder_name: string | null;
+};
+
+export type InvoiceWithPayments = Invoice & {
+  payments: PaymentWithRecorder[];
+  total_paid: number;
+  balance: number;
+};
+
+export type StudentFinanceSummary = {
+  invoices: InvoiceWithPayments[];
+  payments: (PaymentWithRecorder & { invoice_description: string })[];
+  total_outstanding: number;
+};
+
 export type TargetAudience = "all" | "teachers" | "parents";
 
 export type Announcement = {

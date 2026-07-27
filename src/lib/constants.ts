@@ -61,4 +61,12 @@ export const DAY_OF_WEEK_OPTIONS = [
   "Friday",
 ] as const;
 
+export const PAYMENT_METHOD_SUGGESTIONS = [
+  "Cash",
+  "Bank Transfer",
+  "Mobile Money",
+  "Card",
+  "Check",
+];
+
 export const TARGET_AUDIENCE_OPTIONS = ["all", "teachers", "parents"] as const;

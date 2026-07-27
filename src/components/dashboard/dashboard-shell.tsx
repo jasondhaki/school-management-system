@@ -7,6 +7,7 @@ import {
   CalendarClock,
   ChevronDown,
   ClipboardList,
+  DollarSign,
   GraduationCap,
   Megaphone,
   MessageSquare,
@@ -91,6 +92,10 @@ export function DashboardShell({
               <DropdownMenuItem render={<Link href="/admissions" />}>
                 <ClipboardList className="size-4" />
                 Admissions
+              </DropdownMenuItem>
+              <DropdownMenuItem render={<Link href="/finance" />}>
+                <DollarSign className="size-4" />
+                Finance
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

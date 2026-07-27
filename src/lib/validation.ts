@@ -169,6 +169,41 @@ export const timetableSchema = z
 
 export type TimetableFormValues = z.infer<typeof timetableSchema>;
 
+function positiveAmountField(label: string) {
+  return z
+    .string()
+    .trim()
+    .min(1, `${label} is required`)
+    .refine((v) => !Number.isNaN(Number(v)), "Must be a number")
+    .refine((v) => Number(v) > 0, `${label} must be greater than 0`);
+}
+
+export const invoiceSchema = z.object({
+  student_id: z.string().trim().min(1, "Student is required"),
+  description: z.string().trim().min(1, "Description is required").max(200),
+  amount_due: positiveAmountField("Amount due"),
+  due_date: z
+    .string()
+    .trim()
+    .min(1, "Due date is required")
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD"),
+});
+
+export type InvoiceFormValues = z.infer<typeof invoiceSchema>;
+
+export const paymentSchema = z.object({
+  amount_paid: positiveAmountField("Amount"),
+  payment_date: z
+    .string()
+    .trim()
+    .min(1, "Date is required")
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD"),
+  payment_method: z.string().trim().min(1, "Payment method is required").max(100),
+  recorded_by: z.string(),
+});
+
+export type PaymentFormValues = z.infer<typeof paymentSchema>;
+
 export const announcementSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(200),
   content: z.string().trim().min(1, "Content is required").max(5000),

@@ -27,11 +27,13 @@ import { DetailItem } from "@/components/profile/detail-item";
 import { StudentFormDialog } from "@/components/dashboard/student-form-dialog";
 import { DeleteAlertDialog } from "@/components/dashboard/delete-alert-dialog";
 import { deleteStudent } from "@/lib/actions/students";
-import { formatDate, formatPercentage, gradeTier, initials } from "@/lib/format";
+import { formatCurrency, formatDate, formatPercentage, gradeTier, initials } from "@/lib/format";
 import type {
   AttendanceSummary,
   DisciplineRecordWithReporter,
+  InvoiceStatus,
   Student,
+  StudentFinanceSummary,
   SubjectAverage,
 } from "@/lib/supabase/types";
 
@@ -41,16 +43,24 @@ const TIER_VARIANT = {
   low: "destructive",
 } as const;
 
+const INVOICE_STATUS_VARIANT: Record<InvoiceStatus, "default" | "secondary" | "outline"> = {
+  pending: "outline",
+  partial: "secondary",
+  paid: "default",
+};
+
 export function StudentProfileView({
   student,
   reportCard,
   attendanceSummary,
   disciplineRecords,
+  financeSummary,
 }: {
   student: Student;
   reportCard: SubjectAverage[];
   attendanceSummary: AttendanceSummary;
   disciplineRecords: DisciplineRecordWithReporter[];
+  financeSummary: StudentFinanceSummary;
 }) {
   const router = useRouter();
   const [editOpen, setEditOpen] = useState(false);
@@ -101,6 +111,7 @@ export function StudentProfileView({
           <TabsTrigger value="health">Health &amp; Safety</TabsTrigger>
           <TabsTrigger value="academic">Academic / Admin</TabsTrigger>
           <TabsTrigger value="conduct">Attendance &amp; Conduct</TabsTrigger>
+          <TabsTrigger value="finance">Finance</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="mt-4">
@@ -250,6 +261,119 @@ export function StudentProfileView({
                           </TableCell>
                           <TableCell className="text-muted-foreground">
                             {formatDate(record.incident_date)}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="finance" className="mt-4 flex flex-col gap-4">
+          <Card>
+            <CardHeader>
+              <CardDescription>Total Outstanding Balance</CardDescription>
+              <CardTitle className="text-3xl">
+                <Badge
+                  variant={financeSummary.total_outstanding > 0 ? "destructive" : "default"}
+                  className="text-base"
+                >
+                  {formatCurrency(financeSummary.total_outstanding)}
+                </Badge>
+              </CardTitle>
+            </CardHeader>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Invoices</CardTitle>
+              <CardDescription>All invoices issued to this student</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {financeSummary.invoices.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No invoices yet.</p>
+              ) : (
+                <div className="overflow-hidden rounded-xl ring-1 ring-foreground/10">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Description</TableHead>
+                        <TableHead>Amount Due</TableHead>
+                        <TableHead>Paid</TableHead>
+                        <TableHead>Balance</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Due Date</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {financeSummary.invoices.map((invoice) => (
+                        <TableRow key={invoice.id}>
+                          <TableCell className="font-medium">{invoice.description}</TableCell>
+                          <TableCell>{formatCurrency(invoice.amount_due)}</TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {formatCurrency(invoice.total_paid)}
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {formatCurrency(Math.max(invoice.balance, 0))}
+                          </TableCell>
+                          <TableCell>
+                            <Badge
+                              variant={INVOICE_STATUS_VARIANT[invoice.status]}
+                              className="capitalize"
+                            >
+                              {invoice.status}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {formatDate(invoice.due_date)}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Payment History</CardTitle>
+              <CardDescription>All payments recorded for this student</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {financeSummary.payments.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No payments recorded yet.</p>
+              ) : (
+                <div className="overflow-hidden rounded-xl ring-1 ring-foreground/10">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Invoice</TableHead>
+                        <TableHead>Amount</TableHead>
+                        <TableHead>Method</TableHead>
+                        <TableHead>Date</TableHead>
+                        <TableHead>Recorded By</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {financeSummary.payments.map((payment) => (
+                        <TableRow key={payment.id}>
+                          <TableCell className="font-medium">
+                            {payment.invoice_description}
+                          </TableCell>
+                          <TableCell>{formatCurrency(payment.amount_paid)}</TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {payment.payment_method}
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {formatDate(payment.payment_date)}
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {payment.recorder_name ?? "—"}
                           </TableCell>
                         </TableRow>
                       ))}
