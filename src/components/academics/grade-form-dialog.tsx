@@ -140,7 +140,12 @@ export function GradeFormDialog({
                         className="w-full"
                         aria-invalid={Boolean(errors.student_id)}
                       >
-                        <SelectValue placeholder="Select a student" />
+                        <SelectValue placeholder="Select a student">
+                          {(value: string | null) => {
+                            const s = students.find((st) => st.id === value);
+                            return s ? `${s.name} — ${s.grade}` : null;
+                          }}
+                        </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         {students.map((student) => (

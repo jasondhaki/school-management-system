@@ -128,7 +128,13 @@ export function SubjectFormDialog({
                       onValueChange={(v) => field.onChange(v === UNASSIGNED ? "" : v)}
                     >
                       <SelectTrigger id="subject-teacher" className="w-full">
-                        <SelectValue placeholder="Unassigned" />
+                        <SelectValue placeholder="Unassigned">
+                          {(value: string | null) =>
+                            !value || value === UNASSIGNED
+                              ? "Unassigned"
+                              : teachers.find((t) => t.id === value)?.name
+                          }
+                        </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value={UNASSIGNED}>Unassigned</SelectItem>

@@ -142,7 +142,9 @@ export function GradebookView({
             onValueChange={(value) => setSelectedSubjectId(value ?? "")}
           >
             <SelectTrigger className="w-full sm:w-64">
-              <SelectValue placeholder="Select a subject" />
+              <SelectValue placeholder="Select a subject">
+                {(value: string | null) => subjects.find((s) => s.id === value)?.name}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {subjects.map((subject) => (

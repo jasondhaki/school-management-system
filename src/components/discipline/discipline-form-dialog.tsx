@@ -154,7 +154,12 @@ export function DisciplineFormDialog({
                           className="w-full"
                           aria-invalid={Boolean(errors.student_id)}
                         >
-                          <SelectValue placeholder="Select a student" />
+                          <SelectValue placeholder="Select a student">
+                            {(value: string | null) => {
+                              const s = students.find((st) => st.id === value);
+                              return s ? `${s.name} — ${s.grade}` : null;
+                            }}
+                          </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
                           {students.map((student) => (
@@ -236,7 +241,13 @@ export function DisciplineFormDialog({
                         onValueChange={(v) => field.onChange(v === UNASSIGNED ? "" : v)}
                       >
                         <SelectTrigger id="discipline-reporter" className="w-full">
-                          <SelectValue placeholder="Unassigned" />
+                          <SelectValue placeholder="Unassigned">
+                            {(value: string | null) =>
+                              !value || value === UNASSIGNED
+                                ? "Unassigned"
+                                : reporters.find((r) => r.id === value)?.name
+                            }
+                          </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value={UNASSIGNED}>Unassigned</SelectItem>
