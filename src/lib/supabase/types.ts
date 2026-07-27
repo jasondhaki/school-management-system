@@ -73,3 +73,40 @@ export type SubjectAverage = {
   average_percentage: number;
   assessment_count: number;
 };
+
+export type AttendanceStatus = "present" | "absent" | "late" | "excused";
+
+export type Attendance = {
+  id: string;
+  student_id: string;
+  date: string;
+  status: AttendanceStatus;
+  notes: string | null;
+};
+
+export type AttendanceSummary = {
+  total: number;
+  present: number;
+  absent: number;
+  late: number;
+  excused: number;
+  present_percentage: number;
+};
+
+export type DisciplineRecord = {
+  id: string;
+  student_id: string;
+  incident_date: string;
+  title: string;
+  description: string | null;
+  action_taken: string | null;
+  reporter_id: string | null;
+};
+
+export type DisciplineRecordWithStudent = DisciplineRecord & {
+  student_name: string;
+};
+
+export type DisciplineRecordWithReporter = DisciplineRecord & {
+  reporter_name: string | null;
+};

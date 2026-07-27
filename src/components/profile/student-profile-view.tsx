@@ -28,7 +28,12 @@ import { StudentFormDialog } from "@/components/dashboard/student-form-dialog";
 import { DeleteAlertDialog } from "@/components/dashboard/delete-alert-dialog";
 import { deleteStudent } from "@/lib/actions/students";
 import { formatDate, formatPercentage, gradeTier, initials } from "@/lib/format";
-import type { Student, SubjectAverage } from "@/lib/supabase/types";
+import type {
+  AttendanceSummary,
+  DisciplineRecordWithReporter,
+  Student,
+  SubjectAverage,
+} from "@/lib/supabase/types";
 
 const TIER_VARIANT = {
   high: "default",
@@ -39,9 +44,13 @@ const TIER_VARIANT = {
 export function StudentProfileView({
   student,
   reportCard,
+  attendanceSummary,
+  disciplineRecords,
 }: {
   student: Student;
   reportCard: SubjectAverage[];
+  attendanceSummary: AttendanceSummary;
+  disciplineRecords: DisciplineRecordWithReporter[];
 }) {
   const router = useRouter();
   const [editOpen, setEditOpen] = useState(false);
@@ -91,6 +100,7 @@ export function StudentProfileView({
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="health">Health &amp; Safety</TabsTrigger>
           <TabsTrigger value="academic">Academic / Admin</TabsTrigger>
+          <TabsTrigger value="conduct">Attendance &amp; Conduct</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="mt-4">
@@ -163,6 +173,83 @@ export function StudentProfileView({
                           </TableCell>
                           <TableCell className="text-muted-foreground">
                             {row.assessment_count}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="conduct" className="mt-4 flex flex-col gap-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Attendance Summary</CardTitle>
+              <CardDescription>
+                Present rate across {attendanceSummary.total} recorded day
+                {attendanceSummary.total === 1 ? "" : "s"}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {attendanceSummary.total === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No attendance recorded yet.
+                </p>
+              ) : (
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
+                  <DetailItem
+                    label="Present Rate"
+                    value={
+                      <Badge variant={TIER_VARIANT[gradeTier(attendanceSummary.present_percentage)]}>
+                        {formatPercentage(attendanceSummary.present_percentage)}
+                      </Badge>
+                    }
+                  />
+                  <DetailItem label="Present" value={attendanceSummary.present} />
+                  <DetailItem label="Absent" value={attendanceSummary.absent} />
+                  <DetailItem label="Late" value={attendanceSummary.late} />
+                  <DetailItem label="Excused" value={attendanceSummary.excused} />
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Disciplinary Records</CardTitle>
+              <CardDescription>Logged behavioral incidents</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {disciplineRecords.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No disciplinary records.
+                </p>
+              ) : (
+                <div className="overflow-hidden rounded-xl ring-1 ring-foreground/10">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Title</TableHead>
+                        <TableHead>Action Taken</TableHead>
+                        <TableHead>Reported By</TableHead>
+                        <TableHead>Date</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {disciplineRecords.map((record) => (
+                        <TableRow key={record.id}>
+                          <TableCell className="font-medium">{record.title}</TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {record.action_taken || "—"}
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {record.reporter_name ?? "—"}
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {formatDate(record.incident_date)}
                           </TableCell>
                         </TableRow>
                       ))}

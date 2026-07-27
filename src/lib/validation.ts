@@ -110,6 +110,42 @@ export const gradeSchema = z
 
 export type GradeFormValues = z.infer<typeof gradeSchema>;
 
+export const ATTENDANCE_STATUS_VALUES = [
+  "present",
+  "absent",
+  "late",
+  "excused",
+] as const;
+
+export const bulkAttendanceSchema = z.object({
+  date: z
+    .string()
+    .trim()
+    .min(1, "Date is required")
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD"),
+  status: z.enum(ATTENDANCE_STATUS_VALUES),
+  student_ids: z
+    .array(z.string().refine(isValidUuid, "Invalid student id"))
+    .min(1, "Select at least one student"),
+});
+
+export type BulkAttendanceInput = z.infer<typeof bulkAttendanceSchema>;
+
+export const disciplineSchema = z.object({
+  student_id: z.string().trim().min(1, "Student is required"),
+  incident_date: z
+    .string()
+    .trim()
+    .min(1, "Date is required")
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD"),
+  title: z.string().trim().min(1, "Title is required").max(200),
+  description: optionalText(2000),
+  action_taken: optionalText(2000),
+  reporter_id: z.string(),
+});
+
+export type DisciplineFormValues = z.infer<typeof disciplineSchema>;
+
 /** Converts blank form strings to null for nullable Postgres columns. */
 export function blankToNull<T extends string>(value: T): string | null {
   return value.trim() === "" ? null : value;

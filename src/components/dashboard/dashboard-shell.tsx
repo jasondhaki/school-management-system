@@ -1,7 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen, ClipboardList, GraduationCap, Users, UsersRound } from "lucide-react";
+import {
+  BookOpen,
+  CalendarCheck,
+  ChevronDown,
+  ClipboardList,
+  GraduationCap,
+  ShieldAlert,
+  Users,
+  UsersRound,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -9,6 +18,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { StudentsTable } from "@/components/dashboard/students-table";
@@ -36,22 +51,30 @@ export function DashboardShell({
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            nativeButton={false}
-            render={<Link href="/academics/gradebook" />}
-          >
-            <BookOpen className="size-4" />
-            Gradebook
-          </Button>
-          <Button
-            variant="outline"
-            nativeButton={false}
-            render={<Link href="/admissions" />}
-          >
-            <ClipboardList className="size-4" />
-            Admissions
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="outline" />}>
+              Modules
+              <ChevronDown className="size-4" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem render={<Link href="/academics/gradebook" />}>
+                <BookOpen className="size-4" />
+                Gradebook
+              </DropdownMenuItem>
+              <DropdownMenuItem render={<Link href="/attendance" />}>
+                <CalendarCheck className="size-4" />
+                Attendance
+              </DropdownMenuItem>
+              <DropdownMenuItem render={<Link href="/discipline" />}>
+                <ShieldAlert className="size-4" />
+                Discipline
+              </DropdownMenuItem>
+              <DropdownMenuItem render={<Link href="/admissions" />}>
+                <ClipboardList className="size-4" />
+                Admissions
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <ThemeToggle />
         </div>
       </header>
