@@ -1,6 +1,8 @@
 "use client";
 
-import { GraduationCap, Users, UsersRound } from "lucide-react";
+import Link from "next/link";
+import { ClipboardList, GraduationCap, Users, UsersRound } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardDescription,
@@ -33,7 +35,13 @@ export function DashboardShell({
             Manage student and personnel profiles
           </p>
         </div>
-        <ThemeToggle />
+        <div className="flex items-center gap-2">
+          <Button variant="outline" render={<Link href="/admissions" />}>
+            <ClipboardList className="size-4" />
+            Admissions
+          </Button>
+          <ThemeToggle />
+        </div>
       </header>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

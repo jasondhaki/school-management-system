@@ -58,6 +58,18 @@ export const personnelSchema = z.object({
 
 export type PersonnelFormValues = z.infer<typeof personnelSchema>;
 
+export const applicationSchema = z.object({
+  student_name: z.string().trim().min(1, "Student name is required").max(200),
+  grade_applied_for: z.string().trim().min(1, "Grade is required").max(50),
+  parent_email: z
+    .string()
+    .trim()
+    .min(1, "Parent email is required")
+    .email("Invalid email"),
+});
+
+export type ApplicationFormValues = z.infer<typeof applicationSchema>;
+
 /** Converts blank form strings to null for nullable Postgres columns. */
 export function blankToNull<T extends string>(value: T): string | null {
   return value.trim() === "" ? null : value;

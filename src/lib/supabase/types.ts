@@ -26,3 +26,19 @@ export type Personnel = {
 };
 
 export type PersonnelInput = Omit<Personnel, "id" | "created_at">;
+
+export type ApplicationStatus = "pending" | "approved" | "rejected";
+
+export type Application = {
+  id: string;
+  student_name: string;
+  grade_applied_for: string;
+  parent_email: string;
+  status: ApplicationStatus;
+  submission_date: string;
+};
+
+export type ApplicationInput = Omit<
+  Application,
+  "id" | "status" | "submission_date"
+>;
