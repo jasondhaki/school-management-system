@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
   BookOpen,
   CalendarCheck,
+  CalendarClock,
   ChevronDown,
   ClipboardList,
   GraduationCap,
@@ -68,6 +69,10 @@ export function DashboardShell({
               <DropdownMenuItem render={<Link href="/discipline" />}>
                 <ShieldAlert className="size-4" />
                 Discipline
+              </DropdownMenuItem>
+              <DropdownMenuItem render={<Link href="/schedule" />}>
+                <CalendarClock className="size-4" />
+                Schedule
               </DropdownMenuItem>
               <DropdownMenuItem render={<Link href="/admissions" />}>
                 <ClipboardList className="size-4" />

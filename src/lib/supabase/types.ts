@@ -110,3 +110,20 @@ export type DisciplineRecordWithStudent = DisciplineRecord & {
 export type DisciplineRecordWithReporter = DisciplineRecord & {
   reporter_name: string | null;
 };
+
+export type DayOfWeek = "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday";
+
+export type Timetable = {
+  id: string;
+  subject_id: string;
+  teacher_id: string | null;
+  day_of_week: DayOfWeek;
+  start_time: string;
+  end_time: string;
+  room_number: string;
+};
+
+export type TimetableWithDetails = Timetable & {
+  subject_name: string;
+  teacher_name: string | null;
+};

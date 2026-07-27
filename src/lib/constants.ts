@@ -52,3 +52,11 @@ export const BLOOD_GROUP_OPTIONS = [
   "O+",
   "O-",
 ];
+
+export const DAY_OF_WEEK_OPTIONS = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+] as const;

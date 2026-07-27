@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DAY_OF_WEEK_OPTIONS } from "@/lib/constants";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -145,6 +146,28 @@ export const disciplineSchema = z.object({
 });
 
 export type DisciplineFormValues = z.infer<typeof disciplineSchema>;
+
+const timeField = z
+  .string()
+  .trim()
+  .min(1, "Time is required")
+  .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Use HH:MM");
+
+export const timetableSchema = z
+  .object({
+    subject_id: z.string().trim().min(1, "Subject is required").refine(isValidUuid, "Invalid subject"),
+    teacher_id: z.string(),
+    day_of_week: z.enum(DAY_OF_WEEK_OPTIONS, { message: "Day is required" }),
+    start_time: timeField,
+    end_time: timeField,
+    room_number: z.string().trim().min(1, "Room number is required").max(50),
+  })
+  .refine((data) => data.end_time > data.start_time, {
+    message: "End time must be after start time",
+    path: ["end_time"],
+  });
+
+export type TimetableFormValues = z.infer<typeof timetableSchema>;
 
 /** Converts blank form strings to null for nullable Postgres columns. */
 export function blankToNull<T extends string>(value: T): string | null {
