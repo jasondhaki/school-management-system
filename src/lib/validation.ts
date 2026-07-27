@@ -1,9 +1,47 @@
 import { z } from "zod";
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isValidUuid(value: string): boolean {
+  return UUID_RE.test(value);
+}
+
+/**
+ * Form fields for optional text/date/email columns are plain strings (HTML
+ * inputs can't produce null), validated as either empty or well-formed.
+ * Server actions convert "" to null before writing to Postgres.
+ */
+function optionalText(max: number) {
+  return z
+    .string()
+    .trim()
+    .max(max, `Must be ${max} characters or fewer`)
+    .or(z.literal(""));
+}
+
+function optionalDate() {
+  return z
+    .string()
+    .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "Use YYYY-MM-DD");
+}
+
+function optionalEmail() {
+  return z
+    .string()
+    .trim()
+    .refine((v) => v === "" || z.string().email().safeParse(v).success, "Invalid email");
+}
+
 export const studentSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(200),
   grade: z.string().trim().min(1, "Grade is required").max(50),
   parent_contact: z.string().trim().min(1, "Parent contact is required").max(200),
+  date_of_birth: optionalDate(),
+  blood_group: optionalText(10),
+  medical_conditions: optionalText(2000),
+  address: optionalText(500),
+  enrollment_date: optionalDate(),
 });
 
 export type StudentFormValues = z.infer<typeof studentSchema>;
@@ -12,6 +50,15 @@ export const personnelSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(200),
   role: z.string().trim().min(1, "Role is required").max(100),
   department: z.string().trim().min(1, "Department is required").max(100),
+  email: optionalEmail(),
+  phone: optionalText(50),
+  hire_date: optionalDate(),
+  qualifications: optionalText(2000),
 });
 
 export type PersonnelFormValues = z.infer<typeof personnelSchema>;
+
+/** Converts blank form strings to null for nullable Postgres columns. */
+export function blankToNull<T extends string>(value: T): string | null {
+  return value.trim() === "" ? null : value;
+}

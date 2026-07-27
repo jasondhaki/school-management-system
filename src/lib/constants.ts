@@ -41,3 +41,14 @@ export const DEPARTMENT_SUGGESTIONS = [
   "Counseling",
   "Library",
 ];
+
+export const BLOOD_GROUP_OPTIONS = [
+  "A+",
+  "A-",
+  "B+",
+  "B-",
+  "AB+",
+  "AB-",
+  "O+",
+  "O-",
+];

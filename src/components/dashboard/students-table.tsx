@@ -92,7 +92,11 @@ export function StudentsTable({ students }: { students: Student[] }) {
               </TableRow>
             ) : (
               filtered.map((student) => (
-                <TableRow key={student.id}>
+                <TableRow
+                  key={student.id}
+                  className="cursor-pointer"
+                  onClick={() => router.push(`/students/${student.id}`)}
+                >
                   <TableCell className="font-medium">{student.name}</TableCell>
                   <TableCell>
                     <Badge variant="secondary">{student.grade}</Badge>
@@ -100,7 +104,7 @@ export function StudentsTable({ students }: { students: Student[] }) {
                   <TableCell className="text-muted-foreground">
                     {student.parent_contact}
                   </TableCell>
-                  <TableCell>
+                  <TableCell onClick={(e) => e.stopPropagation()}>
                     <DropdownMenu>
                       <DropdownMenuTrigger
                         render={

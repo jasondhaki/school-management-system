@@ -4,7 +4,19 @@ import { revalidatePath } from "next/cache";
 import { createServerClient } from "@/lib/supabase/server";
 import type { Personnel } from "@/lib/supabase/types";
 import type { ActionResult } from "@/lib/actions/types";
-import { personnelSchema } from "@/lib/validation";
+import { personnelSchema, isValidUuid, blankToNull, type PersonnelFormValues } from "@/lib/validation";
+
+function toPersonnelRow(values: PersonnelFormValues) {
+  return {
+    name: values.name,
+    role: values.role,
+    department: values.department,
+    email: blankToNull(values.email),
+    phone: blankToNull(values.phone),
+    hire_date: blankToNull(values.hire_date),
+    qualifications: blankToNull(values.qualifications),
+  };
+}
 
 export async function listPersonnel(): Promise<Personnel[]> {
   const supabase = createServerClient();
@@ -17,6 +29,20 @@ export async function listPersonnel(): Promise<Personnel[]> {
   return data ?? [];
 }
 
+export async function getPersonnelById(id: string): Promise<Personnel | null> {
+  if (!isValidUuid(id)) return null;
+
+  const supabase = createServerClient();
+  const { data, error } = await supabase
+    .from("personnel")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+  return data;
+}
+
 export async function createPersonnel(input: unknown): Promise<ActionResult> {
   const parsed = personnelSchema.safeParse(input);
   if (!parsed.success) {
@@ -24,7 +50,7 @@ export async function createPersonnel(input: unknown): Promise<ActionResult> {
   }
 
   const supabase = createServerClient();
-  const { error } = await supabase.from("personnel").insert(parsed.data);
+  const { error } = await supabase.from("personnel").insert(toPersonnelRow(parsed.data));
 
   if (error) return { success: false, error: error.message };
 
@@ -41,11 +67,15 @@ export async function updatePersonnel(id: string, input: unknown): Promise<Actio
   }
 
   const supabase = createServerClient();
-  const { error } = await supabase.from("personnel").update(parsed.data).eq("id", id);
+  const { error } = await supabase
+    .from("personnel")
+    .update(toPersonnelRow(parsed.data))
+    .eq("id", id);
 
   if (error) return { success: false, error: error.message };
 
   revalidatePath("/");
+  revalidatePath(`/personnel/${id}`);
   return { success: true, data: undefined };
 }
 
@@ -58,5 +88,6 @@ export async function deletePersonnel(id: string): Promise<ActionResult> {
   if (error) return { success: false, error: error.message };
 
   revalidatePath("/");
+  revalidatePath(`/personnel/${id}`);
   return { success: true, data: undefined };
 }

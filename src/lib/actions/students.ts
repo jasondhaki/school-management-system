@@ -3,8 +3,21 @@
 import { revalidatePath } from "next/cache";
 import { createServerClient } from "@/lib/supabase/server";
 import type { Student } from "@/lib/supabase/types";
-import { studentSchema } from "@/lib/validation";
+import { studentSchema, isValidUuid, blankToNull, type StudentFormValues } from "@/lib/validation";
 import type { ActionResult } from "@/lib/actions/types";
+
+function toStudentRow(values: StudentFormValues) {
+  return {
+    name: values.name,
+    grade: values.grade,
+    parent_contact: values.parent_contact,
+    date_of_birth: blankToNull(values.date_of_birth),
+    blood_group: blankToNull(values.blood_group),
+    medical_conditions: blankToNull(values.medical_conditions),
+    address: blankToNull(values.address),
+    enrollment_date: blankToNull(values.enrollment_date),
+  };
+}
 
 export async function listStudents(): Promise<Student[]> {
   const supabase = createServerClient();
@@ -17,6 +30,20 @@ export async function listStudents(): Promise<Student[]> {
   return data ?? [];
 }
 
+export async function getStudentById(id: string): Promise<Student | null> {
+  if (!isValidUuid(id)) return null;
+
+  const supabase = createServerClient();
+  const { data, error } = await supabase
+    .from("students")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+  return data;
+}
+
 export async function createStudent(input: unknown): Promise<ActionResult> {
   const parsed = studentSchema.safeParse(input);
   if (!parsed.success) {
@@ -24,7 +51,7 @@ export async function createStudent(input: unknown): Promise<ActionResult> {
   }
 
   const supabase = createServerClient();
-  const { error } = await supabase.from("students").insert(parsed.data);
+  const { error } = await supabase.from("students").insert(toStudentRow(parsed.data));
 
   if (error) return { success: false, error: error.message };
 
@@ -41,11 +68,15 @@ export async function updateStudent(id: string, input: unknown): Promise<ActionR
   }
 
   const supabase = createServerClient();
-  const { error } = await supabase.from("students").update(parsed.data).eq("id", id);
+  const { error } = await supabase
+    .from("students")
+    .update(toStudentRow(parsed.data))
+    .eq("id", id);
 
   if (error) return { success: false, error: error.message };
 
   revalidatePath("/");
+  revalidatePath(`/students/${id}`);
   return { success: true, data: undefined };
 }
 
@@ -58,5 +89,6 @@ export async function deleteStudent(id: string): Promise<ActionResult> {
   if (error) return { success: false, error: error.message };
 
   revalidatePath("/");
+  revalidatePath(`/students/${id}`);
   return { success: true, data: undefined };
 }

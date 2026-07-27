@@ -92,13 +92,17 @@ export function PersonnelTable({ personnel }: { personnel: Personnel[] }) {
               </TableRow>
             ) : (
               filtered.map((person) => (
-                <TableRow key={person.id}>
+                <TableRow
+                  key={person.id}
+                  className="cursor-pointer"
+                  onClick={() => router.push(`/personnel/${person.id}`)}
+                >
                   <TableCell className="font-medium">{person.name}</TableCell>
                   <TableCell>{person.role}</TableCell>
                   <TableCell>
                     <Badge variant="secondary">{person.department}</Badge>
                   </TableCell>
-                  <TableCell>
+                  <TableCell onClick={(e) => e.stopPropagation()}>
                     <DropdownMenu>
                       <DropdownMenuTrigger
                         render={

@@ -1,0 +1,133 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Card, CardContent } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DetailItem } from "@/components/profile/detail-item";
+import { StudentFormDialog } from "@/components/dashboard/student-form-dialog";
+import { DeleteAlertDialog } from "@/components/dashboard/delete-alert-dialog";
+import { deleteStudent } from "@/lib/actions/students";
+import { formatDate, initials } from "@/lib/format";
+import type { Student } from "@/lib/supabase/types";
+
+export function StudentProfileView({ student }: { student: Student }) {
+  const router = useRouter();
+  const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+
+  return (
+    <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 p-4 sm:p-8">
+      <Button
+        variant="ghost"
+        size="sm"
+        className="w-fit"
+        onClick={() => router.push("/")}
+      >
+        <ArrowLeft className="size-4" />
+        Back to Directory
+      </Button>
+
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="flex items-center gap-4">
+          <Avatar size="lg">
+            <AvatarFallback>{initials(student.name)}</AvatarFallback>
+          </Avatar>
+          <div>
+            <h1 className="font-heading text-2xl font-semibold tracking-tight">
+              {student.name}
+            </h1>
+            <div className="mt-1 flex items-center gap-2">
+              <Badge variant="secondary">{student.grade}</Badge>
+              <span className="text-sm text-muted-foreground">Student</span>
+            </div>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setEditOpen(true)}>
+            <Pencil className="size-4" />
+            Edit
+          </Button>
+          <Button variant="destructive" onClick={() => setDeleteOpen(true)}>
+            <Trash2 className="size-4" />
+            Delete
+          </Button>
+        </div>
+      </div>
+
+      <Tabs defaultValue="overview">
+        <TabsList>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="health">Health &amp; Safety</TabsTrigger>
+          <TabsTrigger value="academic">Academic / Admin</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview" className="mt-4">
+          <Card>
+            <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <DetailItem label="Full Name" value={student.name} />
+              <DetailItem label="Grade" value={student.grade} />
+              <DetailItem label="Date of Birth" value={formatDate(student.date_of_birth)} />
+              <DetailItem label="Parent / Guardian Contact" value={student.parent_contact} />
+              <DetailItem
+                label="Address"
+                value={student.address}
+                className="sm:col-span-2"
+              />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="health" className="mt-4">
+          <Card>
+            <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <DetailItem label="Blood Group" value={student.blood_group} />
+              <DetailItem label="Emergency Contact" value={student.parent_contact} />
+              <DetailItem
+                label="Medical Conditions"
+                value={student.medical_conditions}
+                className="sm:col-span-2"
+              />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="academic" className="mt-4">
+          <Card>
+            <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <DetailItem label="Grade Level" value={student.grade} />
+              <DetailItem label="Enrollment Date" value={formatDate(student.enrollment_date)} />
+              <DetailItem label="Profile Created" value={formatDate(student.created_at.slice(0, 10))} />
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      <StudentFormDialog
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        student={student}
+        onSaved={() => {
+          toast.success("Student updated");
+          router.refresh();
+        }}
+      />
+
+      <DeleteAlertDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        entityLabel={student.name}
+        onConfirm={() => deleteStudent(student.id)}
+        onDeleted={() => {
+          toast.success("Student deleted");
+          router.push("/");
+        }}
+      />
+    </div>
+  );
+}
