@@ -1,0 +1,119 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  BarChart3,
+  BookOpen,
+  CalendarCheck,
+  CalendarClock,
+  ClipboardList,
+  DollarSign,
+  GraduationCap,
+  LayoutDashboard,
+  Megaphone,
+  MessageSquare,
+  Search,
+  ShieldAlert,
+} from "lucide-react";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarRail,
+} from "@/components/ui/sidebar";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { useCommandPalette } from "@/components/command-palette";
+
+const navGroups = [
+  {
+    label: "Overview",
+    items: [{ title: "Directory", href: "/", icon: LayoutDashboard }],
+  },
+  {
+    label: "Academics",
+    items: [
+      { title: "Gradebook", href: "/academics/gradebook", icon: BookOpen },
+      { title: "Attendance", href: "/attendance", icon: CalendarCheck },
+      { title: "Discipline", href: "/discipline", icon: ShieldAlert },
+      { title: "Schedule", href: "/schedule", icon: CalendarClock },
+    ],
+  },
+  {
+    label: "Operations",
+    items: [
+      { title: "Admissions", href: "/admissions", icon: ClipboardList },
+      { title: "Finance", href: "/finance", icon: DollarSign },
+      { title: "Analytics", href: "/analytics", icon: BarChart3 },
+    ],
+  },
+  {
+    label: "Communication",
+    items: [
+      { title: "Announcements", href: "/announcements", icon: Megaphone },
+      { title: "Messages", href: "/messages", icon: MessageSquare },
+    ],
+  },
+];
+
+export function AppSidebar() {
+  const pathname = usePathname();
+  const commandPalette = useCommandPalette();
+
+  return (
+    <Sidebar collapsible="icon">
+      <SidebarHeader>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              tooltip="Search (⌘K)"
+              onClick={() => commandPalette.open()}
+            >
+              <Search />
+              <span>Search…</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
+      <SidebarContent>
+        {navGroups.map((group) => (
+          <SidebarGroup key={group.label}>
+            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {group.items.map((item) => (
+                  <SidebarMenuItem key={item.href}>
+                    <SidebarMenuButton
+                      isActive={pathname === item.href}
+                      tooltip={item.title}
+                      render={<Link href={item.href} />}
+                    >
+                      <item.icon />
+                      <span>{item.title}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
+      </SidebarContent>
+      <SidebarFooter>
+        <div className="flex items-center justify-between gap-2 px-2 py-1 group-data-[collapsible=icon]:flex-col">
+          <span className="text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
+            Theme
+          </span>
+          <ThemeToggle />
+        </div>
+      </SidebarFooter>
+      <SidebarRail />
+    </Sidebar>
+  );
+}

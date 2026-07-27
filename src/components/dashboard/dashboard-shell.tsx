@@ -1,21 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  BarChart3,
-  BookOpen,
-  CalendarCheck,
-  CalendarClock,
-  ChevronDown,
-  ClipboardList,
-  DollarSign,
-  GraduationCap,
-  Megaphone,
-  MessageSquare,
-  ShieldAlert,
-  Users,
-  UsersRound,
-} from "lucide-react";
+import { GraduationCap, Megaphone, Users, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -24,14 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { StudentsTable } from "@/components/dashboard/students-table";
 import { PersonnelTable } from "@/components/dashboard/personnel-table";
 import { formatDateTime } from "@/lib/format";
@@ -50,62 +29,13 @@ export function DashboardShell({
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 sm:p-8">
-      <header className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="font-heading text-2xl font-semibold tracking-tight">
-            School Directory
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Manage student and personnel profiles
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="outline" />}>
-              Modules
-              <ChevronDown className="size-4" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem render={<Link href="/academics/gradebook" />}>
-                <BookOpen className="size-4" />
-                Gradebook
-              </DropdownMenuItem>
-              <DropdownMenuItem render={<Link href="/attendance" />}>
-                <CalendarCheck className="size-4" />
-                Attendance
-              </DropdownMenuItem>
-              <DropdownMenuItem render={<Link href="/discipline" />}>
-                <ShieldAlert className="size-4" />
-                Discipline
-              </DropdownMenuItem>
-              <DropdownMenuItem render={<Link href="/schedule" />}>
-                <CalendarClock className="size-4" />
-                Schedule
-              </DropdownMenuItem>
-              <DropdownMenuItem render={<Link href="/announcements" />}>
-                <Megaphone className="size-4" />
-                Announcements
-              </DropdownMenuItem>
-              <DropdownMenuItem render={<Link href="/messages" />}>
-                <MessageSquare className="size-4" />
-                Messages
-              </DropdownMenuItem>
-              <DropdownMenuItem render={<Link href="/admissions" />}>
-                <ClipboardList className="size-4" />
-                Admissions
-              </DropdownMenuItem>
-              <DropdownMenuItem render={<Link href="/finance" />}>
-                <DollarSign className="size-4" />
-                Finance
-              </DropdownMenuItem>
-              <DropdownMenuItem render={<Link href="/analytics" />}>
-                <BarChart3 className="size-4" />
-                Analytics
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <ThemeToggle />
-        </div>
+      <header>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">
+          School Directory
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Manage student and personnel profiles
+        </p>
       </header>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
