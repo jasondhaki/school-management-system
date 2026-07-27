@@ -70,6 +70,46 @@ export const applicationSchema = z.object({
 
 export type ApplicationFormValues = z.infer<typeof applicationSchema>;
 
+export const subjectSchema = z.object({
+  name: z.string().trim().min(1, "Subject name is required").max(200),
+  teacher_id: z.string(),
+});
+
+export type SubjectFormValues = z.infer<typeof subjectSchema>;
+
+const scoreField = z
+  .string()
+  .trim()
+  .min(1, "Score is required")
+  .refine((v) => !Number.isNaN(Number(v)), "Must be a number")
+  .refine((v) => Number(v) >= 0, "Score can't be negative");
+
+const maxScoreField = z
+  .string()
+  .trim()
+  .min(1, "Max score is required")
+  .refine((v) => !Number.isNaN(Number(v)), "Must be a number")
+  .refine((v) => Number(v) > 0, "Max score must be greater than 0");
+
+export const gradeSchema = z
+  .object({
+    student_id: z.string().trim().min(1, "Student is required"),
+    assessment_name: z.string().trim().min(1, "Assessment name is required").max(200),
+    score: scoreField,
+    max_score: maxScoreField,
+    date_recorded: z
+      .string()
+      .trim()
+      .min(1, "Date is required")
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD"),
+  })
+  .refine((data) => Number(data.score) <= Number(data.max_score), {
+    message: "Score cannot exceed max score",
+    path: ["score"],
+  });
+
+export type GradeFormValues = z.infer<typeof gradeSchema>;
+
 /** Converts blank form strings to null for nullable Postgres columns. */
 export function blankToNull<T extends string>(value: T): string | null {
   return value.trim() === "" ? null : value;

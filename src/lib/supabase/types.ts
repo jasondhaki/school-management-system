@@ -42,3 +42,34 @@ export type ApplicationInput = Omit<
   Application,
   "id" | "status" | "submission_date"
 >;
+
+export type Subject = {
+  id: string;
+  name: string;
+  teacher_id: string | null;
+};
+
+export type SubjectWithTeacher = Subject & {
+  teacher_name: string | null;
+};
+
+export type Grade = {
+  id: string;
+  student_id: string;
+  subject_id: string;
+  assessment_name: string;
+  score: number;
+  max_score: number;
+  date_recorded: string;
+};
+
+export type GradeWithStudent = Grade & {
+  student_name: string;
+};
+
+export type SubjectAverage = {
+  subject_id: string;
+  subject_name: string;
+  average_percentage: number;
+  assessment_count: number;
+};

@@ -11,7 +11,13 @@ export default async function AdmissionsPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 sm:p-8">
-      <Button variant="ghost" size="sm" className="w-fit" render={<Link href="/" />}>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="w-fit"
+        nativeButton={false}
+        render={<Link href="/" />}
+      >
         <ArrowLeft className="size-4" />
         Back to Directory
       </Button>

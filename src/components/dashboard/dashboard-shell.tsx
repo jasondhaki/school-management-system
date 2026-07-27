@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ClipboardList, GraduationCap, Users, UsersRound } from "lucide-react";
+import { BookOpen, ClipboardList, GraduationCap, Users, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -36,7 +36,19 @@ export function DashboardShell({
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" render={<Link href="/admissions" />}>
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={<Link href="/academics/gradebook" />}
+          >
+            <BookOpen className="size-4" />
+            Gradebook
+          </Button>
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={<Link href="/admissions" />}
+          >
             <ClipboardList className="size-4" />
             Admissions
           </Button>

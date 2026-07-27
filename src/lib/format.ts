@@ -22,6 +22,18 @@ export function formatDateTime(value: string | null | undefined): string {
   }).format(date);
 }
 
+export function formatPercentage(value: number): string {
+  return `${value.toFixed(1)}%`;
+}
+
+export type GradeTier = "high" | "mid" | "low";
+
+export function gradeTier(percentage: number): GradeTier {
+  if (percentage >= 90) return "high";
+  if (percentage >= 70) return "mid";
+  return "low";
+}
+
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "?";

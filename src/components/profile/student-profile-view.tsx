@@ -7,16 +7,42 @@ import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Card, CardContent } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DetailItem } from "@/components/profile/detail-item";
 import { StudentFormDialog } from "@/components/dashboard/student-form-dialog";
 import { DeleteAlertDialog } from "@/components/dashboard/delete-alert-dialog";
 import { deleteStudent } from "@/lib/actions/students";
-import { formatDate, initials } from "@/lib/format";
-import type { Student } from "@/lib/supabase/types";
+import { formatDate, formatPercentage, gradeTier, initials } from "@/lib/format";
+import type { Student, SubjectAverage } from "@/lib/supabase/types";
 
-export function StudentProfileView({ student }: { student: Student }) {
+const TIER_VARIANT = {
+  high: "default",
+  mid: "secondary",
+  low: "destructive",
+} as const;
+
+export function StudentProfileView({
+  student,
+  reportCard,
+}: {
+  student: Student;
+  reportCard: SubjectAverage[];
+}) {
   const router = useRouter();
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -97,12 +123,53 @@ export function StudentProfileView({ student }: { student: Student }) {
           </Card>
         </TabsContent>
 
-        <TabsContent value="academic" className="mt-4">
+        <TabsContent value="academic" className="mt-4 flex flex-col gap-4">
           <Card>
             <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <DetailItem label="Grade Level" value={student.grade} />
               <DetailItem label="Enrollment Date" value={formatDate(student.enrollment_date)} />
               <DetailItem label="Profile Created" value={formatDate(student.created_at.slice(0, 10))} />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Report Card</CardTitle>
+              <CardDescription>Current average by subject</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {reportCard.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No grades recorded yet.
+                </p>
+              ) : (
+                <div className="overflow-hidden rounded-xl ring-1 ring-foreground/10">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Subject</TableHead>
+                        <TableHead>Average</TableHead>
+                        <TableHead>Assessments</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {reportCard.map((row) => (
+                        <TableRow key={row.subject_id}>
+                          <TableCell className="font-medium">{row.subject_name}</TableCell>
+                          <TableCell>
+                            <Badge variant={TIER_VARIANT[gradeTier(row.average_percentage)]}>
+                              {formatPercentage(row.average_percentage)}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {row.assessment_count}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
