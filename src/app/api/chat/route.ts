@@ -2,33 +2,86 @@ import { google } from "@ai-sdk/google";
 import { convertToModelMessages, stepCountIs, streamText, tool, type UIMessage } from "ai";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import {
+  DAY_OF_WEEK_OPTIONS,
+  DEPARTMENT_SUGGESTIONS,
+  GRADE_OPTIONS,
+  ROLE_SUGGESTIONS,
+  TARGET_AUDIENCE_OPTIONS,
+} from "@/lib/constants";
 
 export const maxDuration = 30;
+
+const APPLICATION_STATUS_OPTIONS = ["pending", "approved", "rejected"];
+const ATTENDANCE_STATUS_OPTIONS = ["present", "absent", "late", "excused"];
+const INVOICE_STATUS_OPTIONS = ["paid", "partial", "pending"];
 
 // Read-only allowlist for the querySchoolData tool. Only these tables, and
 // only these columns per table, can be queried or filtered on — the model
 // can never see or touch anything outside this list (e.g. admin_users, or
 // private staff messages, which are deliberately excluded here even though
 // RLS would technically allow an admin to read them).
+//
+// filterValueHints spells out the exact stored format for enum-like columns
+// (e.g. grade is stored as "Grade 10", never a bare "10") so the model's
+// first filter attempt matches real rows instead of guessing, getting 0
+// results, and burning its tool-call budget on retries.
 const SCHOOL_DATA_TABLES = {
-  students: { filterColumns: ["grade"], searchColumns: ["name"] },
-  personnel: { filterColumns: ["role", "department"], searchColumns: ["name"] },
+  students: {
+    filterColumns: ["grade"],
+    searchColumns: ["name"],
+    filterValueHints: { grade: GRADE_OPTIONS },
+  },
+  personnel: {
+    filterColumns: ["role", "department"],
+    searchColumns: ["name"],
+    filterValueHints: { role: ROLE_SUGGESTIONS, department: DEPARTMENT_SUGGESTIONS },
+  },
   applications: {
     filterColumns: ["status", "grade_applied_for"],
     searchColumns: ["student_name"],
+    filterValueHints: { status: APPLICATION_STATUS_OPTIONS, grade_applied_for: GRADE_OPTIONS },
   },
-  subjects: { filterColumns: ["teacher_id"], searchColumns: ["name"] },
-  grades: { filterColumns: ["student_id", "subject_id"], searchColumns: ["assessment_name"] },
-  attendance: { filterColumns: ["student_id", "status", "date"], searchColumns: [] },
-  discipline_records: { filterColumns: ["student_id"], searchColumns: ["title"] },
+  subjects: { filterColumns: ["teacher_id"], searchColumns: ["name"], filterValueHints: {} },
+  grades: {
+    filterColumns: ["student_id", "subject_id"],
+    searchColumns: ["assessment_name"],
+    filterValueHints: {},
+  },
+  attendance: {
+    filterColumns: ["student_id", "status", "date"],
+    searchColumns: [],
+    filterValueHints: { status: ATTENDANCE_STATUS_OPTIONS },
+  },
+  discipline_records: {
+    filterColumns: ["student_id"],
+    searchColumns: ["title"],
+    filterValueHints: {},
+  },
   timetables: {
     filterColumns: ["day_of_week", "subject_id", "teacher_id"],
     searchColumns: [],
+    filterValueHints: { day_of_week: DAY_OF_WEEK_OPTIONS },
   },
-  invoices: { filterColumns: ["student_id", "status"], searchColumns: ["description"] },
-  payments: { filterColumns: ["invoice_id"], searchColumns: [] },
-  announcements: { filterColumns: ["target_audience"], searchColumns: ["title"] },
-} as const satisfies Record<string, { filterColumns: readonly string[]; searchColumns: readonly string[] }>;
+  invoices: {
+    filterColumns: ["student_id", "status"],
+    searchColumns: ["description"],
+    filterValueHints: { status: INVOICE_STATUS_OPTIONS },
+  },
+  payments: { filterColumns: ["invoice_id"], searchColumns: [], filterValueHints: {} },
+  announcements: {
+    filterColumns: ["target_audience"],
+    searchColumns: ["title"],
+    filterValueHints: { target_audience: TARGET_AUDIENCE_OPTIONS },
+  },
+} as const satisfies Record<
+  string,
+  {
+    filterColumns: readonly string[];
+    searchColumns: readonly string[];
+    filterValueHints: Record<string, readonly string[]>;
+  }
+>;
 
 type SchoolDataTable = keyof typeof SCHOOL_DATA_TABLES;
 const TABLE_NAMES = Object.keys(SCHOOL_DATA_TABLES) as [SchoolDataTable, ...SchoolDataTable[]];
@@ -36,7 +89,14 @@ const TABLE_NAMES = Object.keys(SCHOOL_DATA_TABLES) as [SchoolDataTable, ...Scho
 function describeTables(): string {
   return Object.entries(SCHOOL_DATA_TABLES)
     .map(([table, cfg]) => {
-      const filters = cfg.filterColumns.length ? cfg.filterColumns.join(", ") : "none";
+      const filters = cfg.filterColumns.length
+        ? cfg.filterColumns
+            .map((column) => {
+              const hints = (cfg.filterValueHints as Record<string, readonly string[]>)[column];
+              return hints?.length ? `${column} (one of: ${hints.join(", ")})` : column;
+            })
+            .join(", ")
+        : "none";
       const search = cfg.searchColumns.length ? cfg.searchColumns.join(", ") : "none";
       return `- ${table}: filterable columns [${filters}], searchable text columns [${search}]`;
     })
@@ -107,8 +167,11 @@ export async function POST(req: Request) {
       "the querySchoolData tool — never guess or invent numbers, names, or dates. " +
       "If a question needs data from more than one table (e.g. a student's " +
       "invoices), first look up the student to get their id, then query the " +
-      "related table filtered by that id. If a query returns no rows, say so " +
-      "plainly instead of speculating.\n\nAvailable tables:\n" +
+      "related table filtered by that id. Filters are exact-match: when a " +
+      "column lists allowed values below, use one of those values verbatim " +
+      "(e.g. the grade column stores \"Grade 10\", never a bare \"10\") — never " +
+      "guess a shorthand and retry. If a query returns no rows, say so plainly " +
+      "instead of speculating or repeatedly retrying variations.\n\nAvailable tables:\n" +
       describeTables(),
     messages: await convertToModelMessages(messages),
     stopWhen: stepCountIs(5),

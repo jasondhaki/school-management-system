@@ -71,7 +71,7 @@ type ToolQueryOutput = {
 
 function ChatPanel() {
   const [input, setInput] = React.useState("");
-  const { messages, sendMessage, status } = useChat({
+  const { messages, sendMessage, status, error } = useChat({
     transport: new DefaultChatTransport({ api: "/api/chat" }),
   });
 
@@ -193,6 +193,25 @@ function ChatPanel() {
             </div>
           </div>
         )}
+        {!isLoading && error && (
+          <div className="flex justify-start">
+            <div className="max-w-[85%] rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+              Something went wrong: {error.message || "the AI Copilot couldn't respond."}
+            </div>
+          </div>
+        )}
+        {!isLoading &&
+          !error &&
+          messages.length > 0 &&
+          messages[messages.length - 1].role === "assistant" &&
+          !messages[messages.length - 1].parts.some((part) => part.type === "text") && (
+            <div className="flex justify-start">
+              <div className="max-w-[85%] rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+                I looked but couldn&apos;t put together an answer from that data. Try rephrasing
+                your question.
+              </div>
+            </div>
+          )}
       </div>
 
       <form
