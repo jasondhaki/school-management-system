@@ -2,6 +2,7 @@ import { listStudents } from "@/lib/actions/students";
 import { listPersonnel } from "@/lib/actions/personnel";
 import { AppSidebar } from "@/components/app-sidebar";
 import { CommandPaletteProvider, CommandPaletteTrigger } from "@/components/command-palette";
+import { ChatWidgetProvider } from "@/components/chat/chat-widget";
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 
@@ -16,17 +17,19 @@ export default async function AppLayout({
 
   return (
     <CommandPaletteProvider students={students} personnel={personnel}>
-      <SidebarProvider>
-        <AppSidebar />
-        <SidebarInset>
-          <header className="flex h-14 shrink-0 items-center gap-3 border-b px-4">
-            <SidebarTrigger />
-            <Separator orientation="vertical" className="h-4" />
-            <CommandPaletteTrigger />
-          </header>
-          <div className="flex flex-1 flex-col">{children}</div>
-        </SidebarInset>
-      </SidebarProvider>
+      <ChatWidgetProvider>
+        <SidebarProvider>
+          <AppSidebar />
+          <SidebarInset>
+            <header className="flex h-14 shrink-0 items-center gap-3 border-b px-4">
+              <SidebarTrigger />
+              <Separator orientation="vertical" className="h-4" />
+              <CommandPaletteTrigger />
+            </header>
+            <div className="flex flex-1 flex-col">{children}</div>
+          </SidebarInset>
+        </SidebarProvider>
+      </ChatWidgetProvider>
     </CommandPaletteProvider>
   );
 }

@@ -16,6 +16,7 @@ import {
   MessageSquare,
   Search,
   ShieldAlert,
+  Sparkles,
 } from "lucide-react";
 import {
   Sidebar,
@@ -32,6 +33,7 @@ import {
 } from "@/components/ui/sidebar";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useCommandPalette } from "@/components/command-palette";
+import { useChatWidget } from "@/components/chat/chat-widget";
 import { logout } from "@/lib/actions/auth";
 
 const navGroups = [
@@ -68,6 +70,7 @@ const navGroups = [
 export function AppSidebar() {
   const pathname = usePathname();
   const commandPalette = useCommandPalette();
+  const chatWidget = useChatWidget();
 
   return (
     <Sidebar collapsible="icon">
@@ -80,6 +83,15 @@ export function AppSidebar() {
             >
               <Search />
               <span>Search…</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              tooltip="AI Copilot"
+              onClick={() => chatWidget.open()}
+            >
+              <Sparkles />
+              <span>AI Copilot</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
