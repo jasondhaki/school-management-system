@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Megaphone, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { AnnouncementFormDialog } from "@/components/announcements/announcement-form-dialog";
 import { formatDateTime } from "@/lib/format";
@@ -42,8 +43,13 @@ export function AnnouncementsView({
 
       <div className="flex flex-col gap-4">
         {announcements.length === 0 ? (
-          <div className="flex h-32 items-center justify-center rounded-xl text-sm text-muted-foreground ring-1 ring-foreground/10">
-            No announcements yet.
+          <div className="rounded-xl ring-1 ring-foreground/10">
+            <EmptyState
+              icon={Megaphone}
+              title="No announcements yet"
+              description="Publish an announcement to reach students, parents, or staff."
+              action={{ label: "New Announcement", onClick: () => setFormOpen(true) }}
+            />
           </div>
         ) : (
           announcements.map((announcement) => (

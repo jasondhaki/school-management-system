@@ -3,10 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Pencil, Trash2 } from "lucide-react";
+import { BookOpen, Pencil, Receipt, ShieldAlert, Trash2, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   Card,
   CardContent,
@@ -28,10 +29,10 @@ import { StudentFormDialog } from "@/components/dashboard/student-form-dialog";
 import { DeleteAlertDialog } from "@/components/dashboard/delete-alert-dialog";
 import { deleteStudent } from "@/lib/actions/students";
 import { formatCurrency, formatDate, formatPercentage, gradeTier, initials } from "@/lib/format";
+import { INVOICE_STATUS_VARIANT } from "@/lib/status-badges";
 import type {
   AttendanceSummary,
   DisciplineRecordWithReporter,
-  InvoiceStatus,
   Student,
   StudentFinanceSummary,
   SubjectAverage,
@@ -42,12 +43,6 @@ const TIER_VARIANT = {
   mid: "secondary",
   low: "destructive",
 } as const;
-
-const INVOICE_STATUS_VARIANT: Record<InvoiceStatus, "default" | "secondary" | "outline"> = {
-  pending: "outline",
-  partial: "secondary",
-  paid: "default",
-};
 
 export function StudentProfileView({
   student,
@@ -151,9 +146,7 @@ export function StudentProfileView({
             </CardHeader>
             <CardContent>
               {reportCard.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  No grades recorded yet.
-                </p>
+                <EmptyState icon={BookOpen} title="No grades recorded yet" />
               ) : (
                 <div className="overflow-hidden rounded-xl ring-1 ring-foreground/10">
                   <Table>
@@ -226,9 +219,7 @@ export function StudentProfileView({
             </CardHeader>
             <CardContent>
               {disciplineRecords.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  No disciplinary records.
-                </p>
+                <EmptyState icon={ShieldAlert} title="No disciplinary records" />
               ) : (
                 <div className="overflow-hidden rounded-xl ring-1 ring-foreground/10">
                   <Table>
@@ -285,7 +276,7 @@ export function StudentProfileView({
             </CardHeader>
             <CardContent>
               {financeSummary.invoices.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No invoices yet.</p>
+                <EmptyState icon={Receipt} title="No invoices found" />
               ) : (
                 <div className="overflow-hidden rounded-xl ring-1 ring-foreground/10">
                   <Table>
@@ -337,7 +328,7 @@ export function StudentProfileView({
             </CardHeader>
             <CardContent>
               {financeSummary.payments.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No payments recorded yet.</p>
+                <EmptyState icon={Wallet} title="No payments recorded yet" />
               ) : (
                 <div className="overflow-hidden rounded-xl ring-1 ring-foreground/10">
                   <Table>

@@ -3,9 +3,10 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { MoreHorizontal, Plus, Search } from "lucide-react";
+import { MoreHorizontal, Plus, Search, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   Table,
   TableBody,
@@ -96,10 +97,23 @@ export function DisciplineView({
           <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
-                  {records.length === 0
-                    ? "No incidents logged yet."
-                    : "No incidents match your search."}
+                <TableCell colSpan={5} className="h-auto p-0">
+                  {records.length === 0 ? (
+                    <EmptyState
+                      icon={ShieldAlert}
+                      title="No incidents logged yet"
+                      description="Log an incident to start tracking student conduct."
+                      action={{
+                        label: "Log Incident",
+                        onClick: () => {
+                          setEditing(undefined);
+                          setFormOpen(true);
+                        },
+                      }}
+                    />
+                  ) : (
+                    <EmptyState icon={Search} title="No incidents match your search" />
+                  )}
                 </TableCell>
               </TableRow>
             ) : (

@@ -3,10 +3,11 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Plus, Search } from "lucide-react";
+import { Plus, Receipt, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -20,25 +21,28 @@ import {
 import { InvoiceFormDialog } from "@/components/finance/invoice-form-dialog";
 import { PaymentDialog } from "@/components/finance/payment-dialog";
 import { formatCurrency, formatDate } from "@/lib/format";
-import type { InvoiceStatus, InvoiceWithStudent, Personnel, Student } from "@/lib/supabase/types";
-
-const STATUS_VARIANT: Record<InvoiceStatus, "default" | "secondary" | "outline"> = {
-  pending: "outline",
-  partial: "secondary",
-  paid: "default",
-};
+import { INVOICE_STATUS_VARIANT } from "@/lib/status-badges";
+import type { InvoiceWithStudent, Personnel, Student } from "@/lib/supabase/types";
 
 function InvoicesTable({
   invoices,
+  emptyMessage,
   onRecordPayment,
+  onCreateInvoice,
 }: {
   invoices: InvoiceWithStudent[];
+  emptyMessage: string;
   onRecordPayment: (invoice: InvoiceWithStudent) => void;
+  onCreateInvoice: () => void;
 }) {
   if (invoices.length === 0) {
     return (
-      <div className="flex h-24 items-center justify-center text-sm text-muted-foreground">
-        No invoices in this view.
+      <div className="rounded-xl ring-1 ring-foreground/10">
+        <EmptyState
+          icon={Receipt}
+          title={emptyMessage}
+          action={{ label: "Generate Invoice", onClick: onCreateInvoice }}
+        />
       </div>
     );
   }
@@ -66,7 +70,7 @@ function InvoicesTable({
                 {formatDate(invoice.due_date)}
               </TableCell>
               <TableCell>
-                <Badge variant={STATUS_VARIANT[invoice.status]} className="capitalize">
+                <Badge variant={INVOICE_STATUS_VARIANT[invoice.status]} className="capitalize">
                   {invoice.status}
                 </Badge>
               </TableCell>
@@ -180,24 +184,35 @@ export function FinanceView({
           <TabsTrigger value="paid">Paid</TabsTrigger>
         </TabsList>
         <TabsContent value="all" className="mt-4">
-          <InvoicesTable invoices={filtered} onRecordPayment={setPayingInvoice} />
+          <InvoicesTable
+            invoices={filtered}
+            emptyMessage="No invoices found"
+            onRecordPayment={setPayingInvoice}
+            onCreateInvoice={() => setInvoiceFormOpen(true)}
+          />
         </TabsContent>
         <TabsContent value="pending" className="mt-4">
           <InvoicesTable
             invoices={filtered.filter((i) => i.status === "pending")}
+            emptyMessage="No pending invoices found"
             onRecordPayment={setPayingInvoice}
+            onCreateInvoice={() => setInvoiceFormOpen(true)}
           />
         </TabsContent>
         <TabsContent value="partial" className="mt-4">
           <InvoicesTable
             invoices={filtered.filter((i) => i.status === "partial")}
+            emptyMessage="No partially paid invoices found"
             onRecordPayment={setPayingInvoice}
+            onCreateInvoice={() => setInvoiceFormOpen(true)}
           />
         </TabsContent>
         <TabsContent value="paid" className="mt-4">
           <InvoicesTable
             invoices={filtered.filter((i) => i.status === "paid")}
+            emptyMessage="No paid invoices found"
             onRecordPayment={setPayingInvoice}
+            onCreateInvoice={() => setInvoiceFormOpen(true)}
           />
         </TabsContent>
       </Tabs>

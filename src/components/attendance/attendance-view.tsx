@@ -2,12 +2,13 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Search } from "lucide-react";
+import { ClipboardCheck, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Table,
@@ -18,18 +19,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { listAttendanceByDate, bulkUpsertAttendance } from "@/lib/actions/attendance";
+import { ATTENDANCE_STATUS_VARIANT } from "@/lib/status-badges";
 import type { Attendance, AttendanceStatus, Student } from "@/lib/supabase/types";
 
 function today(): string {
   return new Date().toISOString().slice(0, 10);
 }
-
-const STATUS_VARIANT: Record<AttendanceStatus, "default" | "destructive" | "secondary" | "outline"> = {
-  present: "default",
-  absent: "destructive",
-  late: "secondary",
-  excused: "outline",
-};
 
 const STATUS_LABEL: Record<AttendanceStatus, string> = {
   present: "Present",
@@ -214,10 +209,16 @@ export function AttendanceView({ students }: { students: Student[] }) {
               ))
             ) : filtered.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
-                  {students.length === 0
-                    ? "No students in the directory yet."
-                    : "No students match your search."}
+                <TableCell colSpan={4} className="h-auto p-0">
+                  {students.length === 0 ? (
+                    <EmptyState
+                      icon={ClipboardCheck}
+                      title="No students in the directory yet"
+                      description="Register students before you can take attendance."
+                    />
+                  ) : (
+                    <EmptyState icon={Search} title="No students match your search" />
+                  )}
                 </TableCell>
               </TableRow>
             ) : (
@@ -238,7 +239,7 @@ export function AttendanceView({ students }: { students: Student[] }) {
                     </TableCell>
                     <TableCell>
                       {record ? (
-                        <Badge variant={STATUS_VARIANT[record.status]}>
+                        <Badge variant={ATTENDANCE_STATUS_VARIANT[record.status]}>
                           {STATUS_LABEL[record.status]}
                         </Badge>
                       ) : (

@@ -3,10 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Pencil, Plus } from "lucide-react";
+import { BookOpen, GraduationCap, Pencil, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   Card,
   CardContent,
@@ -223,8 +224,12 @@ export function GradebookView({
                       ))
                     ) : classSummary.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={5} className="h-20 text-center text-muted-foreground">
-                          No students in the directory yet.
+                        <TableCell colSpan={5} className="h-auto p-0">
+                          <EmptyState
+                            icon={GraduationCap}
+                            title="No students in the directory yet"
+                            description="Register students before recording grades."
+                          />
                         </TableCell>
                       </TableRow>
                     ) : (
@@ -298,8 +303,20 @@ export function GradebookView({
                       ))
                     ) : grades.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6} className="h-20 text-center text-muted-foreground">
-                          No grades recorded yet for this subject.
+                        <TableCell colSpan={6} className="h-auto p-0">
+                          <EmptyState
+                            icon={BookOpen}
+                            title="No grades recorded yet"
+                            description="Add an assessment score to start building this subject's grade records."
+                            action={{
+                              label: "Add Grade",
+                              onClick: () => {
+                                setEditingGrade(undefined);
+                                setGradeFormStudentId(undefined);
+                                setGradeFormOpen(true);
+                              },
+                            }}
+                          />
                         </TableCell>
                       </TableRow>
                     ) : (

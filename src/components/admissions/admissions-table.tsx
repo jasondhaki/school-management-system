@@ -3,10 +3,11 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Check, X } from "lucide-react";
+import { Check, Inbox, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   Table,
   TableBody,
@@ -28,13 +29,8 @@ import {
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { approveApplication, rejectApplication } from "@/lib/actions/applications";
 import { formatDateTime } from "@/lib/format";
+import { APPLICATION_STATUS_VARIANT } from "@/lib/status-badges";
 import type { Application, ApplicationStatus } from "@/lib/supabase/types";
-
-const STATUS_VARIANT: Record<ApplicationStatus, "outline" | "default" | "destructive"> = {
-  pending: "outline",
-  approved: "default",
-  rejected: "destructive",
-};
 
 export function AdmissionsTable({ applications }: { applications: Application[] }) {
   const router = useRouter();
@@ -144,10 +140,16 @@ export function AdmissionsTable({ applications }: { applications: Application[] 
           <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
-                  {applications.length === 0
-                    ? "No applications yet."
-                    : "No applications match your search."}
+                <TableCell colSpan={6} className="h-auto p-0">
+                  {applications.length === 0 ? (
+                    <EmptyState
+                      icon={Inbox}
+                      title="No applications yet"
+                      description="Applications submitted through the enrollment form will show up here."
+                    />
+                  ) : (
+                    <EmptyState icon={Search} title="No applications match your search" />
+                  )}
                 </TableCell>
               </TableRow>
             ) : (
@@ -162,7 +164,7 @@ export function AdmissionsTable({ applications }: { applications: Application[] 
                       {formatDateTime(app.submission_date)}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={STATUS_VARIANT[app.status]} className="capitalize">
+                      <Badge variant={APPLICATION_STATUS_VARIANT[app.status]} className="capitalize">
                         {app.status}
                       </Badge>
                     </TableCell>

@@ -3,10 +3,11 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { MoreHorizontal, Plus, Search } from "lucide-react";
+import { GraduationCap, MoreHorizontal, Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   Table,
   TableBody,
@@ -84,10 +85,23 @@ export function StudentsTable({ students }: { students: Student[] }) {
           <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
-                  {students.length === 0
-                    ? "No students yet. Click \"Register Student\" to add one."
-                    : "No students match your search."}
+                <TableCell colSpan={4} className="h-auto p-0">
+                  {students.length === 0 ? (
+                    <EmptyState
+                      icon={GraduationCap}
+                      title="No students registered yet"
+                      description="Register your first student to get started."
+                      action={{
+                        label: "Register Student",
+                        onClick: () => {
+                          setEditing(undefined);
+                          setFormOpen(true);
+                        },
+                      }}
+                    />
+                  ) : (
+                    <EmptyState icon={Search} title="No students match your search" />
+                  )}
                 </TableCell>
               </TableRow>
             ) : (
