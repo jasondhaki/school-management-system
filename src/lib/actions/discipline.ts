@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createServerClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/supabase/server";
 import type {
   DisciplineRecordWithReporter,
   DisciplineRecordWithStudent,
@@ -20,7 +20,7 @@ type DisciplineRow = {
 };
 
 export async function listDisciplineRecords(): Promise<DisciplineRecordWithStudent[]> {
-  const supabase = createServerClient();
+  const supabase = createServiceRoleClient();
   const { data, error } = await supabase
     .from("discipline_records")
     .select(
@@ -49,7 +49,7 @@ export async function listDisciplineRecordsByStudent(
 ): Promise<DisciplineRecordWithReporter[]> {
   if (!isValidUuid(studentId)) return [];
 
-  const supabase = createServerClient();
+  const supabase = createServiceRoleClient();
   const { data, error } = await supabase
     .from("discipline_records")
     .select(
@@ -80,21 +80,25 @@ export async function createDisciplineRecord(input: unknown): Promise<ActionResu
     return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
 
-  const supabase = createServerClient();
-  const { error } = await supabase.from("discipline_records").insert({
-    student_id: parsed.data.student_id,
-    incident_date: parsed.data.incident_date,
-    title: parsed.data.title,
-    description: blankToNull(parsed.data.description),
-    action_taken: blankToNull(parsed.data.action_taken),
-    reporter_id: blankToNull(parsed.data.reporter_id),
-  });
+  try {
+    const supabase = createServiceRoleClient();
+    const { error } = await supabase.from("discipline_records").insert({
+      student_id: parsed.data.student_id,
+      incident_date: parsed.data.incident_date,
+      title: parsed.data.title,
+      description: blankToNull(parsed.data.description),
+      action_taken: blankToNull(parsed.data.action_taken),
+      reporter_id: blankToNull(parsed.data.reporter_id),
+    });
 
-  if (error) return { success: false, error: error.message };
+    if (error) return { success: false, error: error.message };
 
-  revalidatePath("/discipline");
-  revalidatePath(`/students/${parsed.data.student_id}`);
-  return { success: true, data: undefined };
+    revalidatePath("/discipline");
+    revalidatePath(`/students/${parsed.data.student_id}`);
+    return { success: true, data: undefined };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Unexpected error" };
+  }
 }
 
 export async function updateDisciplineRecord(
@@ -108,24 +112,28 @@ export async function updateDisciplineRecord(
     return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
 
-  const supabase = createServerClient();
-  const { error } = await supabase
-    .from("discipline_records")
-    .update({
-      student_id: parsed.data.student_id,
-      incident_date: parsed.data.incident_date,
-      title: parsed.data.title,
-      description: blankToNull(parsed.data.description),
-      action_taken: blankToNull(parsed.data.action_taken),
-      reporter_id: blankToNull(parsed.data.reporter_id),
-    })
-    .eq("id", id);
+  try {
+    const supabase = createServiceRoleClient();
+    const { error } = await supabase
+      .from("discipline_records")
+      .update({
+        student_id: parsed.data.student_id,
+        incident_date: parsed.data.incident_date,
+        title: parsed.data.title,
+        description: blankToNull(parsed.data.description),
+        action_taken: blankToNull(parsed.data.action_taken),
+        reporter_id: blankToNull(parsed.data.reporter_id),
+      })
+      .eq("id", id);
 
-  if (error) return { success: false, error: error.message };
+    if (error) return { success: false, error: error.message };
 
-  revalidatePath("/discipline");
-  revalidatePath(`/students/${parsed.data.student_id}`);
-  return { success: true, data: undefined };
+    revalidatePath("/discipline");
+    revalidatePath(`/students/${parsed.data.student_id}`);
+    return { success: true, data: undefined };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Unexpected error" };
+  }
 }
 
 export async function deleteDisciplineRecord(
@@ -134,12 +142,16 @@ export async function deleteDisciplineRecord(
 ): Promise<ActionResult> {
   if (!isValidUuid(id)) return { success: false, error: "Invalid record id" };
 
-  const supabase = createServerClient();
-  const { error } = await supabase.from("discipline_records").delete().eq("id", id);
+  try {
+    const supabase = createServiceRoleClient();
+    const { error } = await supabase.from("discipline_records").delete().eq("id", id);
 
-  if (error) return { success: false, error: error.message };
+    if (error) return { success: false, error: error.message };
 
-  revalidatePath("/discipline");
-  revalidatePath(`/students/${studentId}`);
-  return { success: true, data: undefined };
+    revalidatePath("/discipline");
+    revalidatePath(`/students/${studentId}`);
+    return { success: true, data: undefined };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Unexpected error" };
+  }
 }

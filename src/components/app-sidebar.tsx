@@ -11,6 +11,7 @@ import {
   DollarSign,
   GraduationCap,
   LayoutDashboard,
+  LogOut,
   Megaphone,
   MessageSquare,
   Search,
@@ -31,6 +32,7 @@ import {
 } from "@/components/ui/sidebar";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useCommandPalette } from "@/components/command-palette";
+import { logout } from "@/lib/actions/auth";
 
 const navGroups = [
   {
@@ -112,6 +114,16 @@ export function AppSidebar() {
           </span>
           <ThemeToggle />
         </div>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <form action={logout}>
+              <SidebarMenuButton tooltip="Sign Out" type="submit">
+                <LogOut />
+                <span>Sign Out</span>
+              </SidebarMenuButton>
+            </form>
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

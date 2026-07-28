@@ -221,6 +221,13 @@ export const messageSchema = z.object({
 
 export type MessageFormValues = z.infer<typeof messageSchema>;
 
+export const loginSchema = z.object({
+  email: z.string().trim().min(1, "Email is required").email("Invalid email"),
+  password: z.string().min(1, "Password is required"),
+});
+
+export type LoginFormValues = z.infer<typeof loginSchema>;
+
 /** Converts blank form strings to null for nullable Postgres columns. */
 export function blankToNull<T extends string>(value: T): string | null {
   return value.trim() === "" ? null : value;

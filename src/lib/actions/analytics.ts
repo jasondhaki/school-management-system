@@ -1,6 +1,6 @@
 "use server";
 
-import { createServerClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/supabase/server";
 import type { AnalyticsOverview, AttendanceTrendPoint } from "@/lib/supabase/types";
 
 const ATTENDANCE_TREND_DAYS = 5;
@@ -31,7 +31,7 @@ function formatDayLabel(dateString: string): string {
 }
 
 export async function getAnalyticsOverview(): Promise<AnalyticsOverview> {
-  const supabase = createServerClient();
+  const supabase = createServiceRoleClient();
   const dateRange = lastNDates(ATTENDANCE_TREND_DAYS);
 
   const [studentsCount, personnelCount, invoiceRows, paymentRows, attendanceRows] =

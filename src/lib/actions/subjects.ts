@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createServerClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/supabase/server";
 import type { SubjectWithTeacher } from "@/lib/supabase/types";
 import { subjectSchema, blankToNull, isValidUuid } from "@/lib/validation";
 import type { ActionResult } from "@/lib/actions/types";
@@ -23,7 +23,7 @@ function toSubjectWithTeacher(row: SubjectRow): SubjectWithTeacher {
 }
 
 export async function listSubjects(): Promise<SubjectWithTeacher[]> {
-  const supabase = createServerClient();
+  const supabase = createServiceRoleClient();
   const { data, error } = await supabase
     .from("subjects")
     .select("id, name, teacher_id, personnel(name)")
@@ -39,16 +39,20 @@ export async function createSubject(input: unknown): Promise<ActionResult> {
     return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
 
-  const supabase = createServerClient();
-  const { error } = await supabase.from("subjects").insert({
-    name: parsed.data.name,
-    teacher_id: blankToNull(parsed.data.teacher_id),
-  });
+  try {
+    const supabase = createServiceRoleClient();
+    const { error } = await supabase.from("subjects").insert({
+      name: parsed.data.name,
+      teacher_id: blankToNull(parsed.data.teacher_id),
+    });
 
-  if (error) return { success: false, error: error.message };
+    if (error) return { success: false, error: error.message };
 
-  revalidatePath("/academics/gradebook");
-  return { success: true, data: undefined };
+    revalidatePath("/academics/gradebook");
+    return { success: true, data: undefined };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Unexpected error" };
+  }
 }
 
 export async function updateSubject(id: string, input: unknown): Promise<ActionResult> {
@@ -59,17 +63,21 @@ export async function updateSubject(id: string, input: unknown): Promise<ActionR
     return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
 
-  const supabase = createServerClient();
-  const { error } = await supabase
-    .from("subjects")
-    .update({
-      name: parsed.data.name,
-      teacher_id: blankToNull(parsed.data.teacher_id),
-    })
-    .eq("id", id);
+  try {
+    const supabase = createServiceRoleClient();
+    const { error } = await supabase
+      .from("subjects")
+      .update({
+        name: parsed.data.name,
+        teacher_id: blankToNull(parsed.data.teacher_id),
+      })
+      .eq("id", id);
 
-  if (error) return { success: false, error: error.message };
+    if (error) return { success: false, error: error.message };
 
-  revalidatePath("/academics/gradebook");
-  return { success: true, data: undefined };
+    revalidatePath("/academics/gradebook");
+    return { success: true, data: undefined };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Unexpected error" };
+  }
 }

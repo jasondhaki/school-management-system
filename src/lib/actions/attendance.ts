@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createServerClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/supabase/server";
 import type { Attendance, AttendanceSummary } from "@/lib/supabase/types";
 import { bulkAttendanceSchema } from "@/lib/validation";
 import type { ActionResult } from "@/lib/actions/types";
@@ -9,7 +9,7 @@ import type { ActionResult } from "@/lib/actions/types";
 export async function listAttendanceByDate(date: string): Promise<Attendance[]> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return [];
 
-  const supabase = createServerClient();
+  const supabase = createServiceRoleClient();
   const { data, error } = await supabase
     .from("attendance")
     .select("*")
@@ -26,24 +26,29 @@ export async function bulkUpsertAttendance(input: unknown): Promise<ActionResult
   }
 
   const { date, status, student_ids } = parsed.data;
-  const supabase = createServerClient();
-  const { error } = await supabase
-    .from("attendance")
-    .upsert(
-      student_ids.map((student_id) => ({ student_id, date, status })),
-      { onConflict: "student_id,date" }
-    );
 
-  if (error) return { success: false, error: error.message };
+  try {
+    const supabase = createServiceRoleClient();
+    const { error } = await supabase
+      .from("attendance")
+      .upsert(
+        student_ids.map((student_id) => ({ student_id, date, status })),
+        { onConflict: "student_id,date" }
+      );
 
-  revalidatePath("/attendance");
-  return { success: true, data: undefined };
+    if (error) return { success: false, error: error.message };
+
+    revalidatePath("/attendance");
+    return { success: true, data: undefined };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Unexpected error" };
+  }
 }
 
 export async function getStudentAttendanceSummary(
   studentId: string
 ): Promise<AttendanceSummary> {
-  const supabase = createServerClient();
+  const supabase = createServiceRoleClient();
   const { data, error } = await supabase
     .from("attendance")
     .select("status")

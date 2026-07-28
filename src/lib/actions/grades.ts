@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createServerClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/supabase/server";
 import type { GradeWithStudent, SubjectAverage } from "@/lib/supabase/types";
 import { gradeSchema, isValidUuid } from "@/lib/validation";
 import type { ActionResult } from "@/lib/actions/types";
@@ -33,7 +33,7 @@ function toGradeWithStudent(row: GradeRow): GradeWithStudent {
 export async function listGradesBySubject(subjectId: string): Promise<GradeWithStudent[]> {
   if (!isValidUuid(subjectId)) return [];
 
-  const supabase = createServerClient();
+  const supabase = createServiceRoleClient();
   const { data, error } = await supabase
     .from("grades")
     .select("id, student_id, subject_id, assessment_name, score, max_score, date_recorded, students(name)")
@@ -47,7 +47,7 @@ export async function listGradesBySubject(subjectId: string): Promise<GradeWithS
 export async function getStudentReportCard(studentId: string): Promise<SubjectAverage[]> {
   if (!isValidUuid(studentId)) return [];
 
-  const supabase = createServerClient();
+  const supabase = createServiceRoleClient();
   const { data, error } = await supabase
     .from("grades")
     .select("subject_id, score, max_score, subjects(name)")
@@ -93,21 +93,25 @@ export async function createGrade(
     return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
 
-  const supabase = createServerClient();
-  const { error } = await supabase.from("grades").insert({
-    subject_id: subjectId,
-    student_id: parsed.data.student_id,
-    assessment_name: parsed.data.assessment_name,
-    score: Number(parsed.data.score),
-    max_score: Number(parsed.data.max_score),
-    date_recorded: parsed.data.date_recorded,
-  });
+  try {
+    const supabase = createServiceRoleClient();
+    const { error } = await supabase.from("grades").insert({
+      subject_id: subjectId,
+      student_id: parsed.data.student_id,
+      assessment_name: parsed.data.assessment_name,
+      score: Number(parsed.data.score),
+      max_score: Number(parsed.data.max_score),
+      date_recorded: parsed.data.date_recorded,
+    });
 
-  if (error) return { success: false, error: error.message };
+    if (error) return { success: false, error: error.message };
 
-  revalidatePath("/academics/gradebook");
-  revalidatePath(`/students/${parsed.data.student_id}`);
-  return { success: true, data: undefined };
+    revalidatePath("/academics/gradebook");
+    revalidatePath(`/students/${parsed.data.student_id}`);
+    return { success: true, data: undefined };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Unexpected error" };
+  }
 }
 
 export async function updateGrade(id: string, input: unknown): Promise<ActionResult> {
@@ -118,34 +122,42 @@ export async function updateGrade(id: string, input: unknown): Promise<ActionRes
     return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
 
-  const supabase = createServerClient();
-  const { error } = await supabase
-    .from("grades")
-    .update({
-      student_id: parsed.data.student_id,
-      assessment_name: parsed.data.assessment_name,
-      score: Number(parsed.data.score),
-      max_score: Number(parsed.data.max_score),
-      date_recorded: parsed.data.date_recorded,
-    })
-    .eq("id", id);
+  try {
+    const supabase = createServiceRoleClient();
+    const { error } = await supabase
+      .from("grades")
+      .update({
+        student_id: parsed.data.student_id,
+        assessment_name: parsed.data.assessment_name,
+        score: Number(parsed.data.score),
+        max_score: Number(parsed.data.max_score),
+        date_recorded: parsed.data.date_recorded,
+      })
+      .eq("id", id);
 
-  if (error) return { success: false, error: error.message };
+    if (error) return { success: false, error: error.message };
 
-  revalidatePath("/academics/gradebook");
-  revalidatePath(`/students/${parsed.data.student_id}`);
-  return { success: true, data: undefined };
+    revalidatePath("/academics/gradebook");
+    revalidatePath(`/students/${parsed.data.student_id}`);
+    return { success: true, data: undefined };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Unexpected error" };
+  }
 }
 
 export async function deleteGrade(id: string, studentId: string): Promise<ActionResult> {
   if (!isValidUuid(id)) return { success: false, error: "Invalid grade id" };
 
-  const supabase = createServerClient();
-  const { error } = await supabase.from("grades").delete().eq("id", id);
+  try {
+    const supabase = createServiceRoleClient();
+    const { error } = await supabase.from("grades").delete().eq("id", id);
 
-  if (error) return { success: false, error: error.message };
+    if (error) return { success: false, error: error.message };
 
-  revalidatePath("/academics/gradebook");
-  revalidatePath(`/students/${studentId}`);
-  return { success: true, data: undefined };
+    revalidatePath("/academics/gradebook");
+    revalidatePath(`/students/${studentId}`);
+    return { success: true, data: undefined };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Unexpected error" };
+  }
 }

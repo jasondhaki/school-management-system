@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createServerClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/supabase/server";
 import type {
   Invoice,
   InvoiceWithPayments,
@@ -35,7 +35,7 @@ function toPaymentWithRecorder(row: PaymentRow): PaymentWithRecorder {
 }
 
 export async function listInvoices(): Promise<InvoiceWithStudent[]> {
-  const supabase = createServerClient();
+  const supabase = createServiceRoleClient();
   const { data, error } = await supabase
     .from("invoices")
     .select("id, student_id, description, amount_due, due_date, status, created_at, students(name)")
@@ -63,19 +63,23 @@ export async function createInvoice(input: unknown): Promise<ActionResult> {
     return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
 
-  const supabase = createServerClient();
-  const { error } = await supabase.from("invoices").insert({
-    student_id: parsed.data.student_id,
-    description: parsed.data.description,
-    amount_due: Number(parsed.data.amount_due),
-    due_date: parsed.data.due_date,
-  });
+  try {
+    const supabase = createServiceRoleClient();
+    const { error } = await supabase.from("invoices").insert({
+      student_id: parsed.data.student_id,
+      description: parsed.data.description,
+      amount_due: Number(parsed.data.amount_due),
+      due_date: parsed.data.due_date,
+    });
 
-  if (error) return { success: false, error: error.message };
+    if (error) return { success: false, error: error.message };
 
-  revalidatePath("/finance");
-  revalidatePath(`/students/${parsed.data.student_id}`);
-  return { success: true, data: undefined };
+    revalidatePath("/finance");
+    revalidatePath(`/students/${parsed.data.student_id}`);
+    return { success: true, data: undefined };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Unexpected error" };
+  }
 }
 
 export async function getInvoiceWithPayments(
@@ -83,7 +87,7 @@ export async function getInvoiceWithPayments(
 ): Promise<InvoiceWithPayments | null> {
   if (!isValidUuid(invoiceId)) return null;
 
-  const supabase = createServerClient();
+  const supabase = createServiceRoleClient();
   const { data: invoice, error: invoiceError } = await supabase
     .from("invoices")
     .select("*")
@@ -119,7 +123,7 @@ export async function getStudentFinanceSummary(
     return { invoices: [], payments: [], total_outstanding: 0 };
   }
 
-  const supabase = createServerClient();
+  const supabase = createServiceRoleClient();
   const { data: invoiceRows, error: invoiceError } = await supabase
     .from("invoices")
     .select("*")

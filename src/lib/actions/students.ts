@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createServerClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/supabase/server";
 import type { Student } from "@/lib/supabase/types";
 import { studentSchema, isValidUuid, blankToNull, type StudentFormValues } from "@/lib/validation";
 import type { ActionResult } from "@/lib/actions/types";
@@ -20,7 +20,7 @@ function toStudentRow(values: StudentFormValues) {
 }
 
 export async function listStudents(): Promise<Student[]> {
-  const supabase = createServerClient();
+  const supabase = createServiceRoleClient();
   const { data, error } = await supabase
     .from("students")
     .select("*")
@@ -33,7 +33,7 @@ export async function listStudents(): Promise<Student[]> {
 export async function getStudentById(id: string): Promise<Student | null> {
   if (!isValidUuid(id)) return null;
 
-  const supabase = createServerClient();
+  const supabase = createServiceRoleClient();
   const { data, error } = await supabase
     .from("students")
     .select("*")
@@ -50,13 +50,17 @@ export async function createStudent(input: unknown): Promise<ActionResult> {
     return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
 
-  const supabase = createServerClient();
-  const { error } = await supabase.from("students").insert(toStudentRow(parsed.data));
+  try {
+    const supabase = createServiceRoleClient();
+    const { error } = await supabase.from("students").insert(toStudentRow(parsed.data));
 
-  if (error) return { success: false, error: error.message };
+    if (error) return { success: false, error: error.message };
 
-  revalidatePath("/");
-  return { success: true, data: undefined };
+    revalidatePath("/");
+    return { success: true, data: undefined };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Unexpected error" };
+  }
 }
 
 export async function updateStudent(id: string, input: unknown): Promise<ActionResult> {
@@ -67,28 +71,36 @@ export async function updateStudent(id: string, input: unknown): Promise<ActionR
     return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
 
-  const supabase = createServerClient();
-  const { error } = await supabase
-    .from("students")
-    .update(toStudentRow(parsed.data))
-    .eq("id", id);
+  try {
+    const supabase = createServiceRoleClient();
+    const { error } = await supabase
+      .from("students")
+      .update(toStudentRow(parsed.data))
+      .eq("id", id);
 
-  if (error) return { success: false, error: error.message };
+    if (error) return { success: false, error: error.message };
 
-  revalidatePath("/");
-  revalidatePath(`/students/${id}`);
-  return { success: true, data: undefined };
+    revalidatePath("/");
+    revalidatePath(`/students/${id}`);
+    return { success: true, data: undefined };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Unexpected error" };
+  }
 }
 
 export async function deleteStudent(id: string): Promise<ActionResult> {
   if (!id) return { success: false, error: "Missing student id" };
 
-  const supabase = createServerClient();
-  const { error } = await supabase.from("students").delete().eq("id", id);
+  try {
+    const supabase = createServiceRoleClient();
+    const { error } = await supabase.from("students").delete().eq("id", id);
 
-  if (error) return { success: false, error: error.message };
+    if (error) return { success: false, error: error.message };
 
-  revalidatePath("/");
-  revalidatePath(`/students/${id}`);
-  return { success: true, data: undefined };
+    revalidatePath("/");
+    revalidatePath(`/students/${id}`);
+    return { success: true, data: undefined };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Unexpected error" };
+  }
 }
