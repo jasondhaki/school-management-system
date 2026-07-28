@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { toast } from "sonner";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,6 +38,7 @@ export function DeleteAlertDialog({
       const result = await onConfirm();
       if (!result.success) {
         setError(result.error);
+        toast.error(result.error);
         return;
       }
       onOpenChange(false);

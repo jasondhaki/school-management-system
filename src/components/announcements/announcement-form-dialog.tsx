@@ -3,6 +3,7 @@
 import { useEffect, useTransition } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
@@ -85,6 +86,7 @@ export function AnnouncementFormDialog({
 
       if (!result.success) {
         setError("root", { message: result.error });
+        toast.error(result.error);
         return;
       }
 

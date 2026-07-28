@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
 import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,8 +52,10 @@ export function EnrollmentForm() {
       const result = await createApplication(values);
       if (!result.success) {
         setError("root", { message: result.error });
+        toast.error(result.error);
         return;
       }
+      toast.success("Application submitted");
       setSubmittedName(values.student_name);
     });
   }

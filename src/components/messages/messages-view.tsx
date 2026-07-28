@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -72,7 +73,11 @@ export function MessagesView({
     setSelectedContactId(contactId);
     if ((unreadByContact.get(contactId) ?? 0) > 0) {
       startTransition(async () => {
-        await markThreadRead(currentUserId, contactId);
+        const result = await markThreadRead(currentUserId, contactId);
+        if (!result.success) {
+          toast.error(result.error);
+          return;
+        }
         router.refresh();
       });
     }
@@ -88,10 +93,12 @@ export function MessagesView({
         receiver_id: selectedContactId,
         message_body: body,
       });
-      if (result.success) {
-        setDraft("");
-        router.refresh();
+      if (!result.success) {
+        toast.error(result.error);
+        return;
       }
+      setDraft("");
+      router.refresh();
     });
   }
 
