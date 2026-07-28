@@ -13,17 +13,29 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StudentsTable } from "@/components/dashboard/students-table";
 import { PersonnelTable } from "@/components/dashboard/personnel-table";
+import { PersonnelTab } from "@/components/dashboard/PersonnelTab";
+import { StudentsTab } from "@/components/dashboard/StudentsTab";
+import { TeachersTab } from "@/components/dashboard/TeachersTab";
 import { formatDateTime } from "@/lib/format";
 import type { AnnouncementWithAuthor, Student, Personnel } from "@/lib/supabase/types";
+import type { PersonnelOverview } from "@/lib/actions/personnel-overview";
+import type { StudentsTabOverview } from "@/lib/actions/students-analytics";
+import type { TeachersTabData } from "@/lib/actions/teachers-tab";
 
 export function DirectoryShell({
   students,
   personnel,
   recentAnnouncements,
+  personnelOverview,
+  studentsTabOverview,
+  teachersTabData,
 }: {
   students: Student[];
   personnel: Personnel[];
   recentAnnouncements: AnnouncementWithAuthor[];
+  personnelOverview: PersonnelOverview;
+  studentsTabOverview: StudentsTabOverview;
+  teachersTabData: TeachersTabData;
 }) {
   const total = students.length + personnel.length;
 
@@ -96,13 +108,25 @@ export function DirectoryShell({
       <Tabs defaultValue="students">
         <TabsList>
           <TabsTrigger value="students">Students</TabsTrigger>
+          <TabsTrigger value="student-analytics">Student Analytics</TabsTrigger>
           <TabsTrigger value="personnel">Personnel</TabsTrigger>
+          <TabsTrigger value="hr-analytics">HR Analytics</TabsTrigger>
+          <TabsTrigger value="teacher-analytics">Teacher Analytics</TabsTrigger>
         </TabsList>
         <TabsContent value="students" className="mt-4">
           <StudentsTable students={students} />
         </TabsContent>
+        <TabsContent value="student-analytics" className="mt-4">
+          <StudentsTab overview={studentsTabOverview} />
+        </TabsContent>
         <TabsContent value="personnel" className="mt-4">
           <PersonnelTable personnel={personnel} />
+        </TabsContent>
+        <TabsContent value="hr-analytics" className="mt-4">
+          <PersonnelTab overview={personnelOverview} />
+        </TabsContent>
+        <TabsContent value="teacher-analytics" className="mt-4">
+          <TeachersTab data={teachersTabData} />
         </TabsContent>
       </Tabs>
     </div>
