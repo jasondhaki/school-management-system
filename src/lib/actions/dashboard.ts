@@ -1,7 +1,8 @@
 "use server";
 
 import { createServiceRoleClient } from "@/lib/supabase/server";
-import { listRecentAnnouncements } from "@/lib/actions/announcements";
+import { listRecentAnnouncements, getParentFacingAnnouncements } from "@/lib/actions/announcements";
+import { GRADE_OPTIONS } from "@/lib/constants";
 import type { AnnouncementWithAuthor } from "@/lib/supabase/types";
 
 const MONTH_LABELS = [
@@ -58,20 +59,6 @@ export type LeaderboardEntry = {
   badgeLabel: string;
 };
 
-export type DashboardOverview = {
-  stats: StatCard[];
-  revenueByMonth: MonthlyFeePoint[];
-  incomeExpenseByMonth: MonthlyIncomeExpensePoint[];
-  userOverview: UserOverviewSlice[];
-  newAdmissionsThisMonth: number;
-  attendance: AttendanceBreakdown;
-  upcomingEvents: UpcomingEvent[];
-  noticeBoard: AnnouncementWithAuthor[];
-  leaveRequests: LeaveRequest[];
-  topTeachers: LeaderboardEntry[];
-  topStudents: LeaderboardEntry[];
-};
-
 function toDateString(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
@@ -86,14 +73,6 @@ function isSameMonth(dateString: string | null, reference: Date): boolean {
   if (Number.isNaN(d.getTime())) return false;
   return d.getFullYear() === reference.getFullYear() && d.getMonth() === reference.getMonth();
 }
-
-const MOCK_REVENUE: MonthlyFeePoint[] = MONTH_LABELS.map((month, i) => ({
-  month,
-  totalFee: 18000 + i * 900 + (i % 3 === 0 ? 1200 : 0),
-  collectedFee: 14000 + i * 800 + (i % 4 === 0 ? 900 : 0),
-}));
-
-const EXPENSE_RATIOS = [0.62, 0.58, 0.66, 0.6, 0.64, 0.7, 0.57, 0.61, 0.65, 0.59, 0.63, 0.68];
 
 const MOCK_UPCOMING_EVENTS: UpcomingEvent[] = [
   { id: "evt-1", title: "Parent-Teacher Meeting", date: "Aug 3", time: "10:00 AM", accent: "teal", href: "/schedule" },
@@ -147,48 +126,33 @@ const MOCK_ANNOUNCEMENTS: AnnouncementWithAuthor[] = [
   },
 ];
 
-export async function getDashboardOverview(): Promise<DashboardOverview> {
+// ---------------------------------------------------------------------------
+// Overview tab — high-level org snapshot + general charts.
+// ---------------------------------------------------------------------------
+
+export type OverviewDashboardData = {
+  stats: StatCard[];
+  userOverview: UserOverviewSlice[];
+  newAdmissionsThisMonth: number;
+  upcomingEvents: UpcomingEvent[];
+  noticeBoard: AnnouncementWithAuthor[];
+};
+
+export async function getOverviewDashboardData(): Promise<OverviewDashboardData> {
   const supabase = createServiceRoleClient();
   const now = new Date();
-  const yearStart = `${now.getFullYear()}-01-01`;
-  const yearEnd = `${now.getFullYear()}-12-31`;
   const today = toDateString(now);
 
-  const [
-    studentsRes,
-    personnelRes,
-    invoiceRows,
-    paymentRows,
-    attendanceRows,
-    todayAttendanceRows,
-    gradeRows,
-    announcements,
-  ] = await Promise.all([
+  const [studentsRes, personnelRes, todayAttendanceRows, announcements] = await Promise.all([
     supabase.from("students").select("id, created_at, enrollment_date"),
     supabase.from("personnel").select("id, role, created_at"),
-    supabase.from("invoices").select("amount_due, due_date, status").gte("due_date", yearStart).lte("due_date", yearEnd),
-    supabase.from("payments").select("amount_paid, payment_date").gte("payment_date", yearStart).lte("payment_date", yearEnd),
-    supabase.from("attendance").select("status"),
     supabase.from("attendance").select("status").eq("date", today),
-    supabase
-      .from("grades")
-      .select("student_id, score, max_score, students(name, grade), subjects(name, teacher_id, personnel(name))"),
     listRecentAnnouncements(4).catch(() => [] as AnnouncementWithAuthor[]),
   ]);
 
   const students = studentsRes.data ?? [];
   const personnel = personnelRes.data ?? [];
-  const invoices = invoiceRows.data ?? [];
-  const payments = paymentRows.data ?? [];
-  const attendance = attendanceRows.data ?? [];
   const todayAttendance = todayAttendanceRows.data ?? [];
-  const grades = (gradeRows.data ?? []) as unknown as Array<{
-    student_id: string;
-    score: number;
-    max_score: number;
-    students: { name: string; grade: string } | null;
-    subjects: { name: string; teacher_id: string | null; personnel: { name: string } | null } | null;
-  }>;
 
   const totalStudents = students.length;
   const teachers = personnel.filter((p) => isTeacherRole(p.role));
@@ -198,15 +162,6 @@ export async function getDashboardOverview(): Promise<DashboardOverview> {
   const newStudentsThisMonth = students.filter(
     (s) => isSameMonth(s.enrollment_date, now) || isSameMonth(s.created_at?.slice(0, 10) ?? null, now)
   ).length;
-  const newTeachersThisMonth = teachers.filter((p) => isSameMonth(p.created_at?.slice(0, 10) ?? null, now)).length;
-
-  const collectedThisMonth = payments
-    .filter((p) => isSameMonth(p.payment_date, now))
-    .reduce((sum, p) => sum + Number(p.amount_paid), 0);
-
-  const totalPendingRevenue = invoices
-    .filter((inv) => inv.status !== "paid")
-    .reduce((sum, inv) => sum + Number(inv.amount_due), 0);
 
   const attendanceTodayTotal = todayAttendance.length;
   const attendanceTodayPresent = todayAttendance.filter((a) => a.status === "present").length;
@@ -226,7 +181,7 @@ export async function getDashboardOverview(): Promise<DashboardOverview> {
       key: "teachers",
       label: "Total Teachers",
       value: totalTeachers.toLocaleString(),
-      deltaLabel: `+${newTeachersThisMonth} This Month`,
+      deltaLabel: "Across all departments",
       deltaDirection: "up",
       accent: "blue",
     },
@@ -234,25 +189,9 @@ export async function getDashboardOverview(): Promise<DashboardOverview> {
       key: "staff",
       label: "Support Staff",
       value: totalStaff.toLocaleString(),
-      deltaLabel: `${totalStaff > 0 ? "Active" : "No staff yet"}`,
+      deltaLabel: totalStaff > 0 ? "Active" : "No staff yet",
       deltaDirection: "up",
       accent: "purple",
-    },
-    {
-      key: "collected",
-      label: "Fee Collected",
-      value: `$${collectedThisMonth.toLocaleString(undefined, { maximumFractionDigits: 0 })}`,
-      deltaLabel: "This Month",
-      deltaDirection: "up",
-      accent: "green",
-    },
-    {
-      key: "pending",
-      label: "Pending Fees",
-      value: `$${totalPendingRevenue.toLocaleString(undefined, { maximumFractionDigits: 0 })}`,
-      deltaLabel: `${invoices.filter((i) => i.status !== "paid").length} Invoices`,
-      deltaDirection: "down",
-      accent: "orange",
     },
     {
       key: "attendance",
@@ -260,9 +199,324 @@ export async function getDashboardOverview(): Promise<DashboardOverview> {
       value: `${attendanceTodayPct}%`,
       deltaLabel: "Present",
       deltaDirection: "up",
-      accent: "teal",
+      accent: "green",
     },
   ];
+
+  const userOverview: UserOverviewSlice[] =
+    totalStudents + personnel.length > 0
+      ? [
+          { name: "Students", value: totalStudents },
+          { name: "Teachers", value: totalTeachers },
+          { name: "Staff", value: totalStaff },
+        ]
+      : [
+          { name: "Students", value: 60 },
+          { name: "Teachers", value: 30 },
+          { name: "Staff", value: 10 },
+        ];
+
+  return {
+    stats,
+    userOverview,
+    newAdmissionsThisMonth: newStudentsThisMonth,
+    upcomingEvents: MOCK_UPCOMING_EVENTS,
+    noticeBoard: announcements.length > 0 ? announcements : MOCK_ANNOUNCEMENTS,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Students tab — enrollment trends, grade distribution, attendance, top
+// performers.
+// ---------------------------------------------------------------------------
+
+export type EnrollmentTrendPoint = { month: string; newStudents: number };
+export type GradeDistributionSlice = { grade: string; students: number };
+
+export type StudentsDashboardData = {
+  totalStudents: number;
+  newStudentsThisMonth: number;
+  attendance: AttendanceBreakdown;
+  enrollmentTrend: EnrollmentTrendPoint[];
+  gradeDistribution: GradeDistributionSlice[];
+  topStudents: LeaderboardEntry[];
+};
+
+const MOCK_ENROLLMENT_TREND: EnrollmentTrendPoint[] = MONTH_LABELS.map((month, i) => ({
+  month,
+  newStudents: 4 + Math.round(Math.sin(i / 2) * 3 + i * 0.4),
+}));
+
+const MOCK_GRADE_DISTRIBUTION: GradeDistributionSlice[] = [
+  { grade: "Grade 8", students: 18 },
+  { grade: "Grade 9", students: 24 },
+  { grade: "Grade 10", students: 22 },
+  { grade: "Grade 11", students: 19 },
+  { grade: "Grade 12", students: 15 },
+];
+
+export async function getStudentsDashboardData(): Promise<StudentsDashboardData> {
+  const supabase = createServiceRoleClient();
+  const now = new Date();
+
+  const [studentsRes, attendanceRows, gradeRows] = await Promise.all([
+    supabase.from("students").select("id, grade, created_at, enrollment_date"),
+    supabase.from("attendance").select("status"),
+    supabase
+      .from("grades")
+      .select("student_id, score, max_score, students(name, grade)"),
+  ]);
+
+  const students = studentsRes.data ?? [];
+  const attendance = attendanceRows.data ?? [];
+  const grades = (gradeRows.data ?? []) as unknown as Array<{
+    student_id: string;
+    score: number;
+    max_score: number;
+    students: { name: string; grade: string } | null;
+  }>;
+
+  const totalStudents = students.length;
+  const newStudentsThisMonth = students.filter(
+    (s) => isSameMonth(s.enrollment_date, now) || isSameMonth(s.created_at?.slice(0, 10) ?? null, now)
+  ).length;
+
+  const attendanceTotal = attendance.length;
+  const attendanceSummary: AttendanceBreakdown =
+    attendanceTotal === 0
+      ? { present: 87, absent: 40, late: 20, halfDay: 20 }
+      : {
+          present: Math.round((attendance.filter((a) => a.status === "present").length / attendanceTotal) * 100),
+          absent: Math.round((attendance.filter((a) => a.status === "absent").length / attendanceTotal) * 100),
+          late: Math.round((attendance.filter((a) => a.status === "late").length / attendanceTotal) * 100),
+          halfDay: Math.round((attendance.filter((a) => a.status === "excused").length / attendanceTotal) * 100),
+        };
+
+  const enrollmentByMonth = new Map<number, number>();
+  for (const s of students) {
+    const dateString = s.enrollment_date ?? s.created_at?.slice(0, 10) ?? null;
+    if (!dateString) continue;
+    const d = new Date(`${dateString}T00:00:00`);
+    if (Number.isNaN(d.getTime()) || d.getFullYear() !== now.getFullYear()) continue;
+    enrollmentByMonth.set(d.getMonth(), (enrollmentByMonth.get(d.getMonth()) ?? 0) + 1);
+  }
+  const enrollmentTrend: EnrollmentTrendPoint[] =
+    totalStudents > 0
+      ? MONTH_LABELS.map((month, i) => ({ month, newStudents: enrollmentByMonth.get(i) ?? 0 }))
+      : MOCK_ENROLLMENT_TREND;
+
+  const gradeCounts = new Map<string, number>();
+  for (const s of students) {
+    gradeCounts.set(s.grade, (gradeCounts.get(s.grade) ?? 0) + 1);
+  }
+  const gradeDistribution: GradeDistributionSlice[] =
+    totalStudents > 0
+      ? Array.from(gradeCounts.entries())
+          .map(([grade, count]) => ({ grade, students: count }))
+          .sort((a, b) => {
+            const ai = GRADE_OPTIONS.indexOf(a.grade);
+            const bi = GRADE_OPTIONS.indexOf(b.grade);
+            if (ai === -1 && bi === -1) return a.grade.localeCompare(b.grade);
+            if (ai === -1) return 1;
+            if (bi === -1) return -1;
+            return ai - bi;
+          })
+      : MOCK_GRADE_DISTRIBUTION;
+
+  const studentAverages = new Map<string, { name: string; grade: string; percentages: number[] }>();
+  for (const row of grades) {
+    if (!row.students) continue;
+    const entry = studentAverages.get(row.student_id) ?? {
+      name: row.students.name,
+      grade: row.students.grade,
+      percentages: [],
+    };
+    entry.percentages.push((row.score / row.max_score) * 100);
+    studentAverages.set(row.student_id, entry);
+  }
+  const topStudents: LeaderboardEntry[] =
+    studentAverages.size > 0
+      ? Array.from(studentAverages.entries())
+          .map(([id, { name, grade, percentages }]) => ({
+            id,
+            name,
+            subtitle: `Grade ${grade}`,
+            avg: percentages.reduce((sum, p) => sum + p, 0) / percentages.length,
+          }))
+          .sort((a, b) => b.avg - a.avg)
+          .slice(0, 5)
+          .map((s) => ({ id: s.id, name: s.name, subtitle: s.subtitle, badgeLabel: `${Math.round(s.avg)}%` }))
+      : MOCK_TOP_STUDENTS;
+
+  return {
+    totalStudents,
+    newStudentsThisMonth,
+    attendance: attendanceSummary,
+    enrollmentTrend,
+    gradeDistribution,
+    topStudents,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Personnel tab — teacher workloads, leave summaries, top performers.
+// ---------------------------------------------------------------------------
+
+export type TeacherWorkloadBar = { teacherName: string; weeklyHours: number; classCount: number };
+
+export type PersonnelDashboardData = {
+  totalTeachers: number;
+  totalStaff: number;
+  newTeachersThisMonth: number;
+  workload: TeacherWorkloadBar[];
+  leaveRequests: LeaveRequest[];
+  topTeachers: LeaderboardEntry[];
+};
+
+const MOCK_WORKLOAD: TeacherWorkloadBar[] = [
+  { teacherName: "Amara Okafor", weeklyHours: 22, classCount: 5 },
+  { teacherName: "Lucas Bianchi", weeklyHours: 20, classCount: 4 },
+  { teacherName: "Priya Nair", weeklyHours: 18, classCount: 4 },
+  { teacherName: "Daniel Reyes", weeklyHours: 16, classCount: 3 },
+  { teacherName: "Grace Kim", weeklyHours: 15, classCount: 3 },
+];
+
+function timeRangeToHours(start: string, end: string): number {
+  const [startHour, startMinute] = start.slice(0, 5).split(":").map(Number);
+  const [endHour, endMinute] = end.slice(0, 5).split(":").map(Number);
+  const minutes = endHour! * 60 + endMinute! - (startHour! * 60 + startMinute!);
+  return Math.max(0, minutes) / 60;
+}
+
+export async function getPersonnelDashboardData(): Promise<PersonnelDashboardData> {
+  const supabase = createServiceRoleClient();
+  const now = new Date();
+
+  const [personnelRes, timetableRows, gradeRows] = await Promise.all([
+    supabase.from("personnel").select("id, name, role, created_at"),
+    supabase.from("timetables").select("teacher_id, start_time, end_time"),
+    supabase
+      .from("grades")
+      .select("student_id, score, max_score, subjects(name, teacher_id, personnel(name))"),
+  ]);
+
+  const personnel = personnelRes.data ?? [];
+  const timetables = (timetableRows.data ?? []) as Array<{
+    teacher_id: string | null;
+    start_time: string;
+    end_time: string;
+  }>;
+  const grades = (gradeRows.data ?? []) as unknown as Array<{
+    student_id: string;
+    score: number;
+    max_score: number;
+    subjects: { name: string; teacher_id: string | null; personnel: { name: string } | null } | null;
+  }>;
+
+  const teachers = personnel.filter((p) => isTeacherRole(p.role));
+  const totalTeachers = teachers.length;
+  const totalStaff = personnel.length - totalTeachers;
+  const newTeachersThisMonth = teachers.filter((p) => isSameMonth(p.created_at?.slice(0, 10) ?? null, now)).length;
+
+  const workloadByTeacher = new Map<string, { hours: number; classes: Set<string> }>();
+  for (const row of timetables) {
+    if (!row.teacher_id) continue;
+    const entry = workloadByTeacher.get(row.teacher_id) ?? { hours: 0, classes: new Set<string>() };
+    entry.hours += timeRangeToHours(row.start_time, row.end_time);
+    workloadByTeacher.set(row.teacher_id, entry);
+  }
+
+  const workload: TeacherWorkloadBar[] =
+    workloadByTeacher.size > 0
+      ? Array.from(workloadByTeacher.entries())
+          .map(([teacherId, { hours, classes }]) => ({
+            teacherName: teachers.find((t) => t.id === teacherId)?.name ?? "Unknown Teacher",
+            weeklyHours: Number(hours.toFixed(1)),
+            classCount: classes.size,
+          }))
+          .sort((a, b) => b.weeklyHours - a.weeklyHours)
+          .slice(0, 8)
+      : MOCK_WORKLOAD;
+
+  const teacherAverages = new Map<string, { name: string; subjects: Set<string>; percentages: number[] }>();
+  for (const row of grades) {
+    const teacherId = row.subjects?.teacher_id;
+    const teacherName = row.subjects?.personnel?.name;
+    if (!teacherId || !teacherName) continue;
+    const entry = teacherAverages.get(teacherId) ?? { name: teacherName, subjects: new Set<string>(), percentages: [] };
+    if (row.subjects?.name) entry.subjects.add(row.subjects.name);
+    entry.percentages.push((row.score / row.max_score) * 100);
+    teacherAverages.set(teacherId, entry);
+  }
+  const topTeachers: LeaderboardEntry[] =
+    teacherAverages.size > 0
+      ? Array.from(teacherAverages.entries())
+          .map(([id, { name, subjects, percentages }]) => ({
+            id,
+            name,
+            subtitle: Array.from(subjects).join(", "),
+            avg: percentages.reduce((sum, p) => sum + p, 0) / percentages.length,
+          }))
+          .sort((a, b) => b.avg - a.avg)
+          .slice(0, 5)
+          .map((t) => ({ id: t.id, name: t.name, subtitle: t.subtitle, badgeLabel: `${Math.round(t.avg)}%` }))
+      : MOCK_TOP_TEACHERS;
+
+  return {
+    totalTeachers,
+    totalStaff,
+    newTeachersThisMonth,
+    workload,
+    leaveRequests: MOCK_LEAVE_REQUESTS,
+    topTeachers,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Parents tab — financial summaries + parent-facing engagement surface.
+// ---------------------------------------------------------------------------
+
+export type ParentsDashboardData = {
+  revenueByMonth: MonthlyFeePoint[];
+  incomeExpenseByMonth: MonthlyIncomeExpensePoint[];
+  feeCollectedThisMonth: number;
+  pendingFees: number;
+  pendingInvoiceCount: number;
+  paymentsThisMonthCount: number;
+  noticeBoard: AnnouncementWithAuthor[];
+};
+
+const MOCK_REVENUE: MonthlyFeePoint[] = MONTH_LABELS.map((month, i) => ({
+  month,
+  totalFee: 18000 + i * 900 + (i % 3 === 0 ? 1200 : 0),
+  collectedFee: 14000 + i * 800 + (i % 4 === 0 ? 900 : 0),
+}));
+
+const EXPENSE_RATIOS = [0.62, 0.58, 0.66, 0.6, 0.64, 0.7, 0.57, 0.61, 0.65, 0.59, 0.63, 0.68];
+
+export async function getParentsDashboardData(): Promise<ParentsDashboardData> {
+  const supabase = createServiceRoleClient();
+  const now = new Date();
+  const yearStart = `${now.getFullYear()}-01-01`;
+  const yearEnd = `${now.getFullYear()}-12-31`;
+
+  const [invoiceRows, paymentRows, announcements] = await Promise.all([
+    supabase.from("invoices").select("amount_due, due_date, status").gte("due_date", yearStart).lte("due_date", yearEnd),
+    supabase.from("payments").select("amount_paid, payment_date").gte("payment_date", yearStart).lte("payment_date", yearEnd),
+    getParentFacingAnnouncements(4).catch(() => [] as AnnouncementWithAuthor[]),
+  ]);
+
+  const invoices = invoiceRows.data ?? [];
+  const payments = paymentRows.data ?? [];
+
+  const feeCollectedThisMonth = payments
+    .filter((p) => isSameMonth(p.payment_date, now))
+    .reduce((sum, p) => sum + Number(p.amount_paid), 0);
+
+  const pendingInvoices = invoices.filter((inv) => inv.status !== "paid");
+  const pendingFees = pendingInvoices.reduce((sum, inv) => sum + Number(inv.amount_due), 0);
+
+  const paymentsThisMonthCount = payments.filter((p) => isSameMonth(p.payment_date, now)).length;
 
   const invoicesByMonth = new Map<number, number>();
   for (const inv of invoices) {
@@ -290,90 +544,13 @@ export async function getDashboardOverview(): Promise<DashboardOverview> {
     expense: Math.round(point.collectedFee * EXPENSE_RATIOS[i]!),
   }));
 
-  const userOverview: UserOverviewSlice[] =
-    totalStudents + personnel.length > 0
-      ? [
-          { name: "Students", value: totalStudents },
-          { name: "Teachers", value: totalTeachers },
-          { name: "Staff", value: totalStaff },
-        ]
-      : [
-          { name: "Students", value: 60 },
-          { name: "Teachers", value: 30 },
-          { name: "Staff", value: 10 },
-        ];
-
-  const attendanceTotal = attendance.length;
-  const attendanceSummary: AttendanceBreakdown =
-    attendanceTotal === 0
-      ? { present: 87, absent: 40, late: 20, halfDay: 20 }
-      : {
-          present: Math.round((attendance.filter((a) => a.status === "present").length / attendanceTotal) * 100),
-          absent: Math.round((attendance.filter((a) => a.status === "absent").length / attendanceTotal) * 100),
-          late: Math.round((attendance.filter((a) => a.status === "late").length / attendanceTotal) * 100),
-          halfDay: Math.round((attendance.filter((a) => a.status === "excused").length / attendanceTotal) * 100),
-        };
-
-  const studentAverages = new Map<string, { name: string; grade: string; percentages: number[] }>();
-  for (const row of grades) {
-    if (!row.students) continue;
-    const entry = studentAverages.get(row.student_id) ?? {
-      name: row.students.name,
-      grade: row.students.grade,
-      percentages: [],
-    };
-    entry.percentages.push((row.score / row.max_score) * 100);
-    studentAverages.set(row.student_id, entry);
-  }
-  const topStudents: LeaderboardEntry[] =
-    studentAverages.size > 0
-      ? Array.from(studentAverages.entries())
-          .map(([id, { name, grade, percentages }]) => ({
-            id,
-            name,
-            subtitle: `Grade ${grade}`,
-            avg: percentages.reduce((sum, p) => sum + p, 0) / percentages.length,
-          }))
-          .sort((a, b) => b.avg - a.avg)
-          .slice(0, 5)
-          .map((s) => ({ id: s.id, name: s.name, subtitle: s.subtitle, badgeLabel: `${Math.round(s.avg)}%` }))
-      : MOCK_TOP_STUDENTS;
-
-  const teacherAverages = new Map<string, { name: string; subjects: Set<string>; percentages: number[] }>();
-  for (const row of grades) {
-    const teacherId = row.subjects?.teacher_id;
-    const teacherName = row.subjects?.personnel?.name;
-    if (!teacherId || !teacherName) continue;
-    const entry = teacherAverages.get(teacherId) ?? { name: teacherName, subjects: new Set<string>(), percentages: [] };
-    if (row.subjects?.name) entry.subjects.add(row.subjects.name);
-    entry.percentages.push((row.score / row.max_score) * 100);
-    teacherAverages.set(teacherId, entry);
-  }
-  const topTeachers: LeaderboardEntry[] =
-    teacherAverages.size > 0
-      ? Array.from(teacherAverages.entries())
-          .map(([id, { name, subjects, percentages }]) => ({
-            id,
-            name,
-            subtitle: Array.from(subjects).join(", "),
-            avg: percentages.reduce((sum, p) => sum + p, 0) / percentages.length,
-          }))
-          .sort((a, b) => b.avg - a.avg)
-          .slice(0, 5)
-          .map((t) => ({ id: t.id, name: t.name, subtitle: t.subtitle, badgeLabel: `${Math.round(t.avg)}%` }))
-      : MOCK_TOP_TEACHERS;
-
   return {
-    stats,
     revenueByMonth,
     incomeExpenseByMonth,
-    userOverview,
-    newAdmissionsThisMonth: newStudentsThisMonth,
-    attendance: attendanceSummary,
-    upcomingEvents: MOCK_UPCOMING_EVENTS,
+    feeCollectedThisMonth,
+    pendingFees,
+    pendingInvoiceCount: pendingInvoices.length,
+    paymentsThisMonthCount,
     noticeBoard: announcements.length > 0 ? announcements : MOCK_ANNOUNCEMENTS,
-    leaveRequests: MOCK_LEAVE_REQUESTS,
-    topTeachers,
-    topStudents,
   };
 }
