@@ -17,6 +17,7 @@ import {
   ShieldAlert,
   Sparkles,
   Users,
+  Users2,
 } from "lucide-react";
 import {
   Sidebar,
@@ -66,6 +67,7 @@ const navGroups = [
     items: [
       { title: "Announcements", href: "/announcements", icon: Megaphone },
       { title: "Messages", href: "/messages", icon: MessageSquare },
+      { title: "Parent Portal", href: "/parents", icon: Users2 },
     ],
   },
 ];

@@ -64,6 +64,19 @@ export async function getTeacherAnnouncements(limit = 5): Promise<AnnouncementWi
   return ((data ?? []) as unknown as AnnouncementRow[]).map(toAnnouncementWithAuthor);
 }
 
+export async function getParentFacingAnnouncements(limit = 3): Promise<AnnouncementWithAuthor[]> {
+  const supabase = createServiceRoleClient();
+  const { data, error } = await supabase
+    .from("announcements")
+    .select("id, title, content, target_audience, posted_by, created_at, personnel(name)")
+    .in("target_audience", ["all", "parents"])
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as unknown as AnnouncementRow[]).map(toAnnouncementWithAuthor);
+}
+
 export async function createAnnouncement(input: unknown): Promise<ActionResult> {
   const parsed = announcementSchema.safeParse(input);
   if (!parsed.success) {
