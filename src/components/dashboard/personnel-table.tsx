@@ -109,7 +109,11 @@ export function PersonnelTable({ personnel }: { personnel: Personnel[] }) {
                 <TableRow
                   key={person.id}
                   className="cursor-pointer"
-                  onClick={() => router.push(`/personnel/${person.id}`)}
+                  onClick={() =>
+                    router.push(
+                      person.role === "Teacher" ? `/teachers/${person.id}` : `/personnel/${person.id}`
+                    )
+                  }
                 >
                   <TableCell className="font-medium">{person.name}</TableCell>
                   <TableCell>{person.role}</TableCell>
