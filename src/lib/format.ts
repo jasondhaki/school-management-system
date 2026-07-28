@@ -38,6 +38,24 @@ export function formatCurrency(amount: number): string {
   return `$${amount.toFixed(2)}`;
 }
 
+export function gradeLetter(percentage: number): string {
+  if (percentage >= 97) return "A+";
+  if (percentage >= 93) return "A";
+  if (percentage >= 90) return "A-";
+  if (percentage >= 87) return "B+";
+  if (percentage >= 83) return "B";
+  if (percentage >= 80) return "B-";
+  if (percentage >= 77) return "C+";
+  if (percentage >= 73) return "C";
+  if (percentage >= 70) return "C-";
+  if (percentage >= 60) return "D";
+  return "F";
+}
+
+export function percentageToGpa(percentage: number): number {
+  return Math.min(4, Math.max(0, (percentage / 100) * 4));
+}
+
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "?";

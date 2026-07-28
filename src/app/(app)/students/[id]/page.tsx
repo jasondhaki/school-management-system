@@ -1,9 +1,10 @@
 import { notFound } from "next/navigation";
 import { getStudentById } from "@/lib/actions/students";
-import { getStudentReportCard } from "@/lib/actions/grades";
-import { getStudentAttendanceSummary } from "@/lib/actions/attendance";
+import { getStudentAcademicProfile } from "@/lib/actions/grades";
+import { getStudentAttendanceProfile } from "@/lib/actions/attendance";
 import { listDisciplineRecordsByStudent } from "@/lib/actions/discipline";
 import { getStudentFinanceSummary } from "@/lib/actions/invoices";
+import { getStudentTodaySchedule, getStudentLeaveRequests } from "@/lib/actions/student-schedule";
 import { StudentProfileView } from "@/components/profile/student-profile-view";
 
 export const dynamic = "force-dynamic";
@@ -18,21 +19,25 @@ export default async function StudentProfilePage({
 
   if (!student) notFound();
 
-  const [reportCard, attendanceSummary, disciplineRecords, financeSummary] =
+  const [academicProfile, attendanceProfile, disciplineRecords, financeSummary, schedule, leaveRequests] =
     await Promise.all([
-      getStudentReportCard(id),
-      getStudentAttendanceSummary(id),
+      getStudentAcademicProfile(id),
+      getStudentAttendanceProfile(id),
       listDisciplineRecordsByStudent(id),
       getStudentFinanceSummary(id),
+      getStudentTodaySchedule(id),
+      getStudentLeaveRequests(id),
     ]);
 
   return (
     <StudentProfileView
       student={student}
-      reportCard={reportCard}
-      attendanceSummary={attendanceSummary}
+      academicProfile={academicProfile}
+      attendanceProfile={attendanceProfile}
       disciplineRecords={disciplineRecords}
       financeSummary={financeSummary}
+      schedule={schedule}
+      leaveRequests={leaveRequests}
     />
   );
 }
