@@ -56,6 +56,7 @@ export async function createPersonnel(input: unknown): Promise<ActionResult> {
     if (error) return { success: false, error: error.message };
 
     revalidatePath("/");
+    revalidatePath("/directory");
     return { success: true, data: undefined };
   } catch (err) {
     return { success: false, error: err instanceof Error ? err.message : "Unexpected error" };
@@ -80,6 +81,7 @@ export async function updatePersonnel(id: string, input: unknown): Promise<Actio
     if (error) return { success: false, error: error.message };
 
     revalidatePath("/");
+    revalidatePath("/directory");
     revalidatePath(`/personnel/${id}`);
     return { success: true, data: undefined };
   } catch (err) {
@@ -97,6 +99,7 @@ export async function deletePersonnel(id: string): Promise<ActionResult> {
     if (error) return { success: false, error: error.message };
 
     revalidatePath("/");
+    revalidatePath("/directory");
     revalidatePath(`/personnel/${id}`);
     return { success: true, data: undefined };
   } catch (err) {

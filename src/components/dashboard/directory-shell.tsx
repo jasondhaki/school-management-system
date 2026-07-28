@@ -16,7 +16,7 @@ import { PersonnelTable } from "@/components/dashboard/personnel-table";
 import { formatDateTime } from "@/lib/format";
 import type { AnnouncementWithAuthor, Student, Personnel } from "@/lib/supabase/types";
 
-export function DashboardShell({
+export function DirectoryShell({
   students,
   personnel,
   recentAnnouncements,

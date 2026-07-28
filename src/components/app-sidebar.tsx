@@ -9,7 +9,6 @@ import {
   CalendarClock,
   ClipboardList,
   DollarSign,
-  GraduationCap,
   LayoutDashboard,
   LogOut,
   Megaphone,
@@ -17,6 +16,7 @@ import {
   Search,
   ShieldAlert,
   Sparkles,
+  Users,
 } from "lucide-react";
 import {
   Sidebar,
@@ -39,7 +39,10 @@ import { logout } from "@/lib/actions/auth";
 const navGroups = [
   {
     label: "Overview",
-    items: [{ title: "Directory", href: "/", icon: LayoutDashboard }],
+    items: [
+      { title: "Dashboard", href: "/", icon: LayoutDashboard },
+      { title: "Directory", href: "/directory", icon: Users },
+    ],
   },
   {
     label: "Academics",

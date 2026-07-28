@@ -385,7 +385,7 @@ export function StudentProfileView({
         onConfirm={() => deleteStudent(student.id)}
         onDeleted={() => {
           toast.success("Student deleted");
-          router.push("/");
+          router.push("/directory");
         }}
       />
     </div>

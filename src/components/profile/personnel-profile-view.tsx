@@ -111,7 +111,7 @@ export function PersonnelProfileView({ person }: { person: Personnel }) {
         onConfirm={() => deletePersonnel(person.id)}
         onDeleted={() => {
           toast.success("Personnel deleted");
-          router.push("/");
+          router.push("/directory");
         }}
       />
     </div>
