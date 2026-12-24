@@ -1,36 +1,68 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# School Management System
 
-## Getting Started
+A web app for running a school's daily work, from admissions to fees, with an AI copilot that answers questions from the school's own data.
 
-First, run the development server:
+## Features
+
+- **People:** student, teacher and staff profiles in one directory
+- **Admissions:** an enrolment form and application review
+- **Academics:** subjects and a gradebook
+- **Attendance and discipline** records
+- **Timetables** for classes and teachers
+- **Finance:** invoices, payments and fee tracking
+- **Communication:** announcements and messages
+- **Analytics** for students, teachers and parents
+- **AI copilot:** ask about students, attendance, fees and more in plain English. It can only read, and only from an approved list of tables.
+
+## Tech stack
+
+| Part | Tool |
+| --- | --- |
+| Framework | Next.js 16, React 19, TypeScript |
+| Interface | Tailwind CSS 4, shadcn/ui, Recharts |
+| Database and sign-in | Supabase |
+| AI copilot | Vercel AI SDK, Gemini |
+
+## Getting started
+
+You need Node.js 20.9 or newer, a Supabase project and a Gemini API key.
+
+```bash
+git clone https://github.com/jasondhaki/school-management-system.git
+cd school-management-system
+npm install
+```
+
+1. In the Supabase SQL editor, run `supabase/schema.sql`, then `module1_update.sql` to `module8_update.sql` in order, then `auth_update.sql`.
+2. Create a user in Supabase Auth and add their ID to the `admin_users` table. Only admins can use the app.
+3. Add these to `.env.local`:
+
+| Variable | Needed for |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Database and sign-in |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server actions. Keep it secret. |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | AI copilot |
+
+4. Start the app:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+To add demo data (70 students and 30 staff):
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+node --env-file=.env.local scripts/seed-people.mjs
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Each run adds a new set, so run it only once.
 
-## Learn More
+## Project structure
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+src/app/          Pages, the copilot route, sign-in and enrolment form
+src/components/   Interface components
+src/lib/          Server actions, Supabase clients and shared options
+scripts/          Demo data
+supabase/         Database setup files
+```
